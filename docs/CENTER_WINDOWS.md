@@ -37,7 +37,9 @@ py -3.11 .\tools\init_site.py --center-host $CenterTsIp --device-id opi5pro-01 -
 
 ## 3. 启动中心并打开网页
 
-在仓库根目录运行：
+**首次安装完成后，日常使用可直接双击仓库根目录的 `双击打开中心网页.bat`。**它会使用本仓库的 `private/center_config.json`，复用已运行的正确中心；若已安装 `CampusRiskCenter-GitHub` 开机任务则启动/等待该任务，否则在后台启动中心，健康检查通过后打开本机浏览器。缺少依赖、端口被其他服务占用或中心策略不一致时会显示错误，不会覆盖已有配置和数据。此入口不会初始化新站点，也不会重新安装模型。
+
+首次手动验收仍可在仓库根目录运行：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\start_center_windows.ps1

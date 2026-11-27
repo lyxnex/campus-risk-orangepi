@@ -30,6 +30,7 @@ center/                  当前网页、接收端与本地密码设置工具
 firmware/                ESP32S3 固件源码、四段已验证镜像、刷写工具与清单
 config/                  无实际令牌、地址和麦克风身份的配置示例
 deploy/                  systemd、Windows 中心启动/自启和受限防火墙脚本
+双击打开中心网页.bat   Windows 中心首次安装后的日常双击入口
 tools/export_running_board.py  在旧板只读导出当前源码、依赖清单、模型校验信息
 tools/package_board_assets.py  按已导出清单打包非 Qwen 模型与 ARM runtime，不复制录音或 Q8
 tools/verify_assets.py   新板导入后逐文件核对 13 项模型与 runtime

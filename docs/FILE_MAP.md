@@ -19,6 +19,7 @@
 | `docs/MIGRATION.md` | 总体迁移顺序与验收边界。 |
 | `docs/GITHUB_UPLOAD.md` | 代码、Release 附件和不上传内容的范围。 |
 | `docs/DEVELOPMENT.md` | 后续开发的调用链、改动点与核验方法。 |
+| `双击打开中心网页.bat` | Windows 中心日常双击入口：健康检查后打开网页。 |
 
 ## 香橙派运行代码
 
@@ -58,6 +59,7 @@
 | `config/edge.example.json` | 单板公开配置示例；串口和中心地址需要逐设备填入。 |
 | `deploy/campus-risk-qwen35-clean-v2.service` | 香橙派 systemd 服务模板。 |
 | `deploy/start_center_windows.ps1` | 在新电脑使用 `private/` 中的配置和 venv 前台启动中心。 |
+| `deploy/open_center_web.ps1` | 双击入口调用的健康检查、按需后台启动和浏览器打开逻辑。 |
 | `deploy/install_center_autostart.ps1` | 在管理员 PowerShell 中登记开机计划任务并检查中心健康。 |
 | `deploy/allow_center_windows.ps1` | 在管理员 PowerShell 中按中心/板 IP 限定 TCP 8765 入站。 |
 | `requirements/edge.lock.txt` | 旧板已安装 Python 3.10/aarch64 包版本快照。 |
