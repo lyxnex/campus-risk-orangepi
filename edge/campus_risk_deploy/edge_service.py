@@ -15,7 +15,7 @@ import time
 import zipfile
 import urllib.request
 from urllib.parse import urlparse
-from decision import POLICY, QWEN_POLICY, QWEN_POLICY_0715, CLEAN_QWEN_POLICIES, rule_for
+from decision import POLICY, QWEN_POLICY, QWEN_POLICY_0715, QWEN_POLICY_0610, CLEAN_QWEN_POLICIES, rule_for
 from common import (atomic_json, candidate, event_id, load_json, make_bundle,
                     sha256, utc_now, valid_id)
 
@@ -150,7 +150,9 @@ class Agent:
                             from qwen_inference import Engine, PIPELINE_VERSION
                             versions = model_versions(self.base, False, self.config.get('qwen', {}))
                             engine = Engine(base=self.base, qwen_config=self.config.get('qwen', {}), log_dir=self.logs,
-                                fusion_threshold=self.config.get('rbt3_fusion_threshold', .5))
+                                fusion_threshold=self.config.get('rbt3_fusion_threshold', .5),
+                                decision_policy=self.config.get('decision_policy'),
+                                gate_threshold=self.config.get('gate_threshold'))
                             PIPELINE_VERSION = engine.pipeline_version
                         else:
                             versions = model_versions(self.base, self.config.get('with_macbert', True))
@@ -285,7 +287,10 @@ def main():
         p.error('Invalid center URL')
     if len(c.get('token','')) < 32: p.error('Missing token; run init_config.py')
     rule_for(c.get('decision_policy', POLICY))
-    if c.get('decision_policy') in CLEAN_QWEN_POLICIES:
+    if c.get('decision_policy') == QWEN_POLICY_0610:
+        if float(c.get('gate_threshold', 0)) != .610:
+            p.error('Three-branch decision policy requires gate_threshold=0.610')
+    elif c.get('decision_policy') in CLEAN_QWEN_POLICIES:
         expected_gate = .715 if c['decision_policy'] == QWEN_POLICY_0715 else .5
         if float(c.get('rbt3_fusion_threshold', .5)) != expected_gate:
             p.error('Decision policy and RBT3 fusion threshold disagree')

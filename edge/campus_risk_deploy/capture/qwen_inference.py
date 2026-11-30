@@ -4,7 +4,9 @@ import math
 import os
 from pathlib import Path
 from auto_inference import Engine as LegacyEngine, classify_windows
-from decision import QWEN_POLICY, QWEN_RULE, QWEN_POLICY_0715, QWEN_RULE_0715
+from decision import (QWEN_POLICY, QWEN_RULE, QWEN_POLICY_0715, QWEN_RULE_0715,
+                      QWEN_POLICY_0610, QWEN_RULE_0610)
+from profanity_gate import three_branch_score
 from qwen_runtime import QwenRuntime
 
 PIPELINE_VERSION = 'usb_inference_v6_rbt3_qwen35_2b_clean_v2_q8'
@@ -16,16 +18,29 @@ class Engine(LegacyEngine):
     rule = QWEN_RULE
     fusion_threshold = .5
 
-    def configure_gate(self, threshold):
+    def configure_gate(self, threshold, decision_policy=None, gate_threshold=None):
         threshold = float(threshold)
+        if decision_policy == QWEN_POLICY_0610:
+            if gate_threshold is None or float(gate_threshold) != .610:
+                raise ValueError('Three-branch policy requires gate_threshold=0.610')
+            self.gate_mode = 'three_branch'
+            self.fusion_threshold = threshold  # Retain the old fusion score for diagnostics only.
+            self.gate_threshold = .610
+            self.policy = QWEN_POLICY_0610
+            self.rule = QWEN_RULE_0610
+            self.pipeline_version = PIPELINE_VERSION + '_gate0610_profanity_v1'
+            return
         if threshold not in (.5, .715): raise ValueError("Supported fusion thresholds are 0.5 and 0.715")
+        self.gate_mode = 'fusion'
         self.fusion_threshold = threshold
+        self.gate_threshold = threshold
         self.policy = QWEN_POLICY_0715 if threshold == .715 else QWEN_POLICY
         self.rule = QWEN_RULE_0715 if threshold == .715 else QWEN_RULE
         self.pipeline_version = PIPELINE_VERSION + ("_gate0715" if threshold == .715 else "")
 
-    def __init__(self, base=Path('/home/orangepi/campus-risk'), qwen_config=None, log_dir=None, fusion_threshold=.5):
-        self.configure_gate(fusion_threshold)
+    def __init__(self, base=Path('/home/orangepi/campus-risk'), qwen_config=None, log_dir=None,
+                 fusion_threshold=.5, decision_policy=None, gate_threshold=None):
+        self.configure_gate(fusion_threshold, decision_policy, gate_threshold)
         import numpy as np
         import sherpa_onnx
         import torch
@@ -55,16 +70,27 @@ class Engine(LegacyEngine):
         first = classify_windows(text, tokenizer, model, self.torch)
         fused = 1/(1+math.exp(-(self.coeff[0]+self.coeff[1]*first['semantic_score']+
                                self.coeff[2]*int(emotion=='<|ANGRY|>'))))
-        first.update(status='complete', fusion_score=fused, threshold=self.fusion_threshold, review_candidate=fused>=self.fusion_threshold,
-                     candidate_rule='RBT3 emotion fusion >= ' + str(self.fusion_threshold))
-        if fused >= self.fusion_threshold:
+        if self.gate_mode == 'three_branch':
+            gate, profanity, angry, tier, term = three_branch_score(first['semantic_score'], text, emotion)
+            gate_pass = gate >= self.gate_threshold
+            first.update(status='complete', fusion_score=fused, gate_score=gate,
+                         profanity_score=profanity, profanity_tier=tier, profanity_term=term,
+                         profanity_rule_version='local_lexicon_v1_20261130', angry_indicator=angry,
+                         threshold=self.gate_threshold, review_candidate=gate_pass,
+                         candidate_rule='0.60*RBT3 semantic + 0.20*profanity + 0.20*angry >= 0.610')
+        else:
+            gate_pass = fused >= self.fusion_threshold
+            first.update(status='complete', fusion_score=fused, threshold=self.fusion_threshold,
+                         review_candidate=gate_pass,
+                         candidate_rule='RBT3 emotion fusion >= ' + str(self.fusion_threshold))
+        if gate_pass:
             second = self.qwen.classify(text)
             accepted = second['risk'] is True
             reason = 'both_stages_passed' if accepted else 'qwen_rejected'
         else:
-            second = dict(status='skipped', reason='rbt3_fusion_below_threshold', seconds=0,
+            second = dict(status='skipped', reason='three_branch_below_threshold' if self.gate_mode == 'three_branch' else 'rbt3_fusion_below_threshold', seconds=0,
                           risk=None, review_candidate=None, probability_available=False)
-            accepted = False; reason = 'rbt3_rejected'
+            accepted = False; reason = 'three_branch_rejected' if self.gate_mode == 'three_branch' else 'rbt3_rejected'
         return dict(models=dict(rbt3=first,qwen35_2b=second,
                                 ced_mini=dict(status='skipped',reason='observation_not_run_on_edge',seconds=0,used_in_risk_fusion=False)),
                     review_candidate=accepted, decision_policy=self.policy, decision_rule=self.rule,

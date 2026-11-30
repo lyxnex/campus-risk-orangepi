@@ -75,22 +75,26 @@ function cedText(row){
   if(label)return (soundLabels[label]||label)+(score?' '+score:'');
   return score||'未运行';
 }
-function isQwenEvent(e){return ['rbt3_fusion_then_qwen35_2b_q8_v1','rbt3_fusion_then_qwen35_2b_clean_v2_q8','rbt3_fusion0715_then_qwen35_2b_clean_v2_q8'].includes(e.decision_policy)||Boolean(e.scores?.qwen35_2b);}
+const threeBranchPolicy='rbt3_profanity_anger0610_then_qwen35_2b_clean_v2_q8';
+function isQwenEvent(e){return ['rbt3_fusion_then_qwen35_2b_q8_v1','rbt3_fusion_then_qwen35_2b_clean_v2_q8','rbt3_fusion0715_then_qwen35_2b_clean_v2_q8',threeBranchPolicy].includes(e.decision_policy)||Boolean(e.scores?.qwen35_2b);}
 function qwenName(e){return 'Qwen-2B';}
 function scoreLines(e){
   const m=e.scores||{},r=m.rbt3||{},b=m.macbert||{},q=m.qwen35_2b;
   const isQwen=isQwenEvent(e);
   const first=formatScore(r.fusion_score),semantic=formatScore(r.semantic_score);
   const rbt=first?first+'（融合）':semantic?semantic+'（语义）':r.status==='skipped'?'未运行':'无结果';
+  const threeBranch=e.decision_policy===threeBranchPolicy;
+  const gate=formatScore(r.gate_score);
   const mac=formatScore(b.semantic_score)||(b.status==='skipped'?'未运行':'无结果');
   const qwen=q?.status==='complete'&&typeof q.risk==='boolean'?(q.risk?'风险线索':'非风险'):q?.status==='skipped'?'未运行':q?.status==='error'?'处理失败':'无结果';
-  return ['RBT3：'+rbt,isQwen?qwenName(e)+'：'+qwen:'MacBERT：'+mac,'CED-mini：'+cedText(m.ced_mini||m.ced)];
+  return [threeBranch?'三支路：'+(gate||'无结果'):'RBT3：'+rbt,
+          isQwen?qwenName(e)+'：'+qwen:'MacBERT：'+mac,'CED-mini：'+cedText(m.ced_mini||m.ced)];
 }
 function renderEventInfo(e){
   const items=[['事件编号',e.event_id],['场景',sceneDisplayName(e)],['设备',e.device_id],
     ['录音时间',time(e.capture_start_utc)+' 至 '+time(e.capture_end_utc)],
     ['转写内容',e.text],['情绪标签',e.emotion||'无结果'],['各模型结果',scoreLines(e).join('\n')],
-    ['判决方式',isQwenEvent(e)?'RBT3情绪融合初筛通过后，由Qwen-2B复核；两级都通过才上报。':'RBT3情绪融合初筛通过后，再由MacBERT复核；两级都通过才上报。'],
+    ['判决方式',e.decision_policy===threeBranchPolicy?'RBT3语义、脏话词分与愤怒标签加权达到0.610后，由Qwen-2B复核；两级都通过才上报。':isQwenEvent(e)?'RBT3情绪融合初筛通过后，由Qwen-2B复核；两级都通过才上报。':'RBT3情绪融合初筛通过后，再由MacBERT复核；两级都通过才上报。'],
     ['声音事件说明','CED-mini输出声音事件类别与分数，不参与当前风险判决，也不是打人等动作的事实认定。'],
     ['推理完成时间',time(e.inference_completed_at)],['处理版本',e.pipeline_version||'未记录']];
   $('eventInfo').replaceChildren();
@@ -104,7 +108,7 @@ function render(){
     const tr=document.createElement('tr');
     cell(tr,time(e.capture_start_utc)+' — '+time(e.capture_end_utc));
     deviceCell(tr,e);cell(tr,e.text);
-    const scores=cell(tr,scoreLines(e).join('\n'));scores.className='model-scores';scores.title='RBT3显示情绪融合分数；第二级显示MacBERT语义分数或Qwen布尔判断；CED-mini仅作声音事件观察。';
+    const scores=cell(tr,scoreLines(e).join('\n'));scores.className='model-scores';scores.title=e.decision_policy===threeBranchPolicy?'三支路分数由RBT3语义、脏话词分和愤怒标签加权得到；Qwen负责二次复核。':'RBT3显示情绪融合分数；第二级显示MacBERT语义分数或Qwen布尔判断；CED-mini仅作声音事件观察。';
     cell(tr,labels[e.review.status]||e.review.status);
     const a=document.createElement('a');a.textContent='试听复核';a.className='review-button';
     a.href='/?'+new URLSearchParams({view:'review',device:e.device_id,event:e.event_id});

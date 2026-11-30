@@ -7,7 +7,7 @@
   "base_dir": "/home/orangepi/campus-risk",
   "state_dir": "/home/orangepi/campus-risk/deployment_data_SITE_ID_opi5pro-02",
   "port": "/dev/serial/by-id/REPLACE_WITH_THIS_MICROPHONE_ESP_USB",
-  "decision_policy": "rbt3_fusion0715_then_qwen35_2b_clean_v2_q8",
+  "decision_policy": "rbt3_profanity_anger0610_then_qwen35_2b_clean_v2_q8",
   "rbt3_fusion_threshold": 0.715,
   "with_macbert": false,
   "with_ced": false,
@@ -28,5 +28,6 @@
   "resume_free_gib": 2,
   "ordinary_retention_hours": 24,
   "acknowledged_retention_days": 7,
-  "housekeeping_seconds": 60
+  "housekeeping_seconds": 60,
+  "gate_threshold": 0.61
 }

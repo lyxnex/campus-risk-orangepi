@@ -18,7 +18,7 @@ py -3.11 --version
 py -3.11 .\tools\install_ced_assets.py --archive .\downloads\ced-mini-assets.zip
 ```
 
-看到 `CED_ASSETS_VERIFIED files=4` 才继续。脚本先核对整个 ZIP 的 SHA256 与其中四份模型文件，再写入被 Git 忽略的 `assets/orangepi_ced/ced-mini/`。CED 只辅助复核，不改变板端 0.715 门控和 Qwen 判断。
+看到 `CED_ASSETS_VERIFIED files=4` 才继续。脚本先核对整个 ZIP 的 SHA256 与其中四份模型文件，再写入被 Git 忽略的 `assets/orangepi_ced/ced-mini/`。CED 只辅助复核，不改变板端三支路 0.610 门控和 Qwen 判断。
 
 ## 2. 建立中心环境和私密配置
 

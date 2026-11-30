@@ -4,7 +4,7 @@
 
 ```text
 ESP32S3 RUSBAUT2 → capture.py 保存 15 秒双声道 WAV
-  → SenseVoice ASR/情绪 → RBT3 融合分数（阈值 0.715）
+  → SenseVoice ASR/情绪 → RBT3 语义、脏话词表、愤怒指示并行评分（门槛 0.610）
   → 仅过门控时由 Qwen3.5-2B Q8_0 作布尔复核
   → 两级均通过才打包风险候选 → center.py 校验并保存
   → CED-mini 对中心已收到的录音补算声学事件 → dashboard.html 人工复核
@@ -14,10 +14,10 @@ ESP32S3 RUSBAUT2 → capture.py 保存 15 秒双声道 WAV
 
 ## 关键不变量
 
-- 正在运行的策略为 `rbt3_fusion0715_then_qwen35_2b_clean_v2_q8`，RBT3 融合门槛为 **0.715**。Qwen 输出布尔判断，不提供校准概率；网页不得把它显示成风险百分比。
-- 当前 Q8 模型 SHA256 是 `415e7a97c4b68ab42e6494d4c17bef887217632e644a206ee61408f2e0bcca98`，提示词和 ARM runtime 也在资产/源码清单中。变更模型、提示词、融合公式或门槛时要更新相应清单并重新验证现场效果，不能把旧模型指标当作新门槛成绩。
+- 新部署默认策略为 `rbt3_profanity_anger0610_then_qwen35_2b_clean_v2_q8`，门控分为 `0.60×RBT3语义分＋0.20×脏话词分＋0.20×愤怒指示`，门槛为 **0.610**。旧 0.715 策略保留供已有设备和历史事件兼容。Qwen 输出布尔判断，不提供校准概率；网页不得把它显示成风险百分比。
+- 当前 Q8 模型 SHA256 是 `415e7a97c4b68ab42e6494d4c17bef887217632e644a206ee61408f2e0bcca98`，提示词和 ARM runtime 也在资产/源码清单中。变更模型、提示词、词表、加权公式或门槛时要更新相应清单并重新验证现场效果，不能把旧模型指标当作新门槛成绩。
 - Qwen 2 线程、上下文 2048、CPU 亲和 4/5、温度与内存保护来自散热片条件下的现场部署。修改并发与散热策略前先看资源日志。
-- CED-mini 只分析已收到的录音，用于辅助人工复核，不参与两级风险判决。`ced_mini.json` 不存在时，老事件仍应能显示与复核。
+- CED-mini 只分析已收到的录音，用于辅助人工复核，不参与板端门控或 Qwen 判定。`ced_mini.json` 不存在时，老事件仍应能显示与复核。
 - 每块板使用自己的 `device_id`、`scene_id`、ESP 持久串口和 `state_dir`。同一现场现采用**共享上传 token + 设备允许列表**，不是每板独立 token。增加板时需同时更新中心允许列表及网络规则。
 - 板端与中心可能不在同一局域网，正式链路使用同一现场 tailnet 内的 Tailscale 地址。人员使用各自获授权的账号；账号交接与校园网恢复见 `TAILSCALE_CROSS_NETWORK.md` 和 `CAMPUS_NETWORK.md`。
 
@@ -26,7 +26,7 @@ ESP32S3 RUSBAUT2 → capture.py 保存 15 秒双声道 WAV
 | 需求 | 主要改动位置 | 同时核对 |
 | --- | --- | --- |
 | ESP 采样、VAD、重传 | `firmware/esp32s3/xiao_usb_arq.ino`、`edge/.../capture/` | 协议版本、CRC、15 秒/2 秒重叠、固件清单、真实录音 |
-| ASR / RBT3 / Qwen 判决 | `edge/.../capture/auto_inference.py`、`qwen_inference.py`、`decision.py` | 中心 `decision.py`、模型清单、策略名称、误报/漏报评估 |
+| ASR / RBT3 / Qwen 判决 | `edge/.../capture/auto_inference.py`、`qwen_inference.py`、`profanity_gate.py`、`decision.py` | 中心 `decision.py`、模型清单、策略名称、误报/漏报评估 |
 | 上传包或中心校验 | `edge/.../common.py`、`edge_service.py`、`center/common.py`、`center.py` | 兼容性、旧板待传包、重复上传与断网重传 |
 | 网页外观与复核交互 | `center/dashboard.html` | `center.py` API、登录、录音试听、人工状态持久化 |
 | CED 辅助观察 | `center/capture/ced_observer.py` | `model_manifests/ced-mini.json`、Windows 依赖、网页说明 |

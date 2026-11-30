@@ -26,7 +26,7 @@
 ```
 
 5. 按旧板实际包清单建立 venv，验证 numpy/sherpa_onnx/torch/transformers/serial 导入、ARM runtime `ldd` 和可执行权限。当前 CPU 二进制依赖 Ubuntu 系统动态库，不能假定任意发行版直接通用。
-6. 导入中心生成的该设备私密配对文件，填入模板中的 device_id、scene_id、scene_name、center_url、token、state_dir。不同现场更换凭据；同现场三个设备编号各自独立。保留原来的模型路径、Q8 SHA256 和 0.715 策略。
+6. 导入中心生成的该设备私密配对文件，填入模板中的 device_id、scene_id、scene_name、center_url、token、state_dir。不同现场更换凭据；同现场三个设备编号各自独立。保留模型路径和 Q8 SHA256，使用配置示例中的三支路 0.610 策略。
 7. 用 `ls -l /dev/serial/by-id/` 确认实际 ESP USB，替换 port。新 ESP 麦克风需配置为相同 RUSBAUT2 固件；不复制旧 ESP 全 flash 备份来冒充新设备。
 8. 两端加入同一现场 tailnet，板端使用中心 Tailscale IPv4，先验证中心 `/healthz` 和带令牌的 `/api/device-check`，确认设备在中心允许列表。不复制旧板 tailscaled 状态；更换账号后重新读取地址并更新私密配置和防火墙。
 9. 对照新板用户和路径审查 `deploy/*.service` 后安装 systemd 服务；不能在旧板无条件覆盖已运行的服务。

@@ -19,7 +19,7 @@
 2. `nonqwen-assets.tar`，409,456,640 字节，含 SenseVoice、RBT3 和 Linux ARM64 llama-server 共 12 项。
 3. `ced-mini-assets.zip`，7,219,101 字节，含 Windows 中心 CED-mini 模型与预处理文件。
 
-CED-mini 是额外的中心辅助模型；其代码在 `center/capture/ced_observer.py`，校验信息在 `model_manifests/ced-mini.json`。它不参与板端 RBT3→Qwen 判决。
+CED-mini 是额外的中心辅助模型；其代码在 `center/capture/ced_observer.py`，校验信息在 `model_manifests/ced-mini.json`。它不参与板端三支路门控或 Qwen 判定。
 
 GitHub 返回的三个附件 SHA256 均与 `release_assets.json` 一致；板端归档内部文件与 `assets.lock.json` 一致，CED 归档内部模型与 `model_manifests/ced-mini.json` 一致。依赖清单在 `requirements/`，不作为附件。后续若制作离线 ARM64 wheels，应单独发布和校验。
 

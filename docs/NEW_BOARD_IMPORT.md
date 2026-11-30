@@ -1,6 +1,6 @@
 # 全新香橙派 5 Pro 导入步骤
 
-适用：同型号 8 GB 香橙派 5 Pro、同一 `Orangepi5pro_1.0.6_ubuntu_jammy_server_linux5.10.160.img` 镜像、独立 ESP32S3 麦克风。板端与 Windows 中心可处于不同局域网，须先按 [TAILSCALE_CROSS_NETWORK.md](TAILSCALE_CROSS_NETWORK.md)加入同一现场 tailnet；北邮校园网接入见 [CAMPUS_NETWORK.md](CAMPUS_NETWORK.md)。旧板无需停止服务或搬走模型、录音、队列。2026-11-19 已在第二块新板实测资产核对、依赖安装、麦克风采集、推理初始化和中心设备认证。
+适用：同型号 8 GB 香橙派 5 Pro、同一 `Orangepi5pro_1.0.6_ubuntu_jammy_server_linux5.10.160.img` 镜像、独立 ESP32S3 麦克风。板端与 Windows 中心可处于不同局域网，须先按 [TAILSCALE_CROSS_NETWORK.md](TAILSCALE_CROSS_NETWORK.md)加入同一现场 tailnet；北邮校园网接入见 [CAMPUS_NETWORK.md](CAMPUS_NETWORK.md)。每台新板独立创建数据目录与配对配置；无需从已有板复制录音或待传队列。
 
 ## 取得仓库和附件
 
@@ -58,7 +58,7 @@ install -m 600 downloads/<device-id>.json qwen35_clean_v2_deploy_20261117/deploy
 rm downloads/<device-id>.json
 ```
 
-将 `<device-id>` 替换为该板编号。核对私密配置中每台板唯一的 `device_id`、`scene_id`、`scene_name`、`state_dir`，以及本现场的 `center_url`、token 和串口。保持策略 `rbt3_fusion0715_then_qwen35_2b_clean_v2_q8`、阈值 `0.715`、Qwen 2 线程、2048 上下文和原有温度/内存保护。不要提交该配置，也不要复制旧板的录音、队列或 ESP 全 flash 身份。
+将 `<device-id>` 替换为该板编号。核对私密配置中每台板唯一的 `device_id`、`scene_id`、`scene_name`、`state_dir`，以及本现场的 `center_url`、token 和串口。保持策略 `rbt3_profanity_anger0610_then_qwen35_2b_clean_v2_q8`、`gate_threshold=0.610`、Qwen 2 线程、2048 上下文和原有温度/内存保护。不要提交该配置，也不要复制旧板的录音、队列或 ESP 全 flash 身份。
 
 ## 接入中心并安装服务
 
@@ -73,4 +73,4 @@ systemctl show campus-risk-qwen35-clean-v2.service -p ActiveState -p SubState
 
 服务模板使用 `orangepi` 用户、CPU 亲和 4/5 和固定目录；若新板用户名或安装目录不同，先调整模板。最终需在新板实测 `capture=armed`、`inference=ready`、中心收到风险候选 ACK、网页音频可播放、断网重传和开机恢复；仅安装成功不算端到端验收。
 
-第二块新板实测达到 `active/running`、`capture=armed`、`inference=ready`，一次现场讲话产生录音并完成推理，中心 `/api/device-check` 使用新板凭据返回成功。该次普通讲话未生成风险候选，故风险候选上传 ACK、网页音频、断网重传和重启恢复仍需分别实测。
+安装后检查 `active/running`、`capture=armed`、`inference=ready`，并在实际使用中确认中心 ACK、网页音频、断网重传与开机恢复。

@@ -1,17 +1,17 @@
 {
-  "status": "board_source_verified_20261118_center_dashboard_visual_update_20261119",
+  "status": "current_source_with_three_branch_gate0610",
   "files": {
     "edge/campus_risk_deploy/common.py": {
       "sha256": "26d3ae7bfa1d39206b479f5954b5c68fd792fe6164192967227d3fcf7f04de7a",
       "origin": "verified_deployment_with_applied_0715_patch"
     },
     "edge/campus_risk_deploy/decision.py": {
-      "sha256": "55fc13a5f12e659412e767f2984bceaf7d9c2ba1c7152e0585227e7e54d56c2c",
-      "origin": "verified_deployment_with_applied_0715_patch"
+      "sha256": "a6a83497a95694a41ce7bb367de1d8a43be0a2269af4002e42640150deec0ea2",
+      "origin": "deployed_source_gate0610"
     },
     "edge/campus_risk_deploy/edge_service.py": {
-      "sha256": "ad045772b093ee124bab9f8b6a7cf6c3033681ae68c1ac20468c62a2198f49c5",
-      "origin": "verified_deployment_with_applied_0715_patch"
+      "sha256": "36e3c92fafa1b39fd0c6529c5cec9446b4b133a0ceff8e6b6a26298705594914",
+      "origin": "deployed_source_gate0610"
     },
     "edge/campus_risk_deploy/qwen_runtime.py": {
       "sha256": "8ca4c30e516bc472435c777f9c467c1bf1fb18fcd60add046d2c31074d474c0a",
@@ -22,15 +22,15 @@
       "origin": "verified_deployment_with_applied_0715_patch"
     },
     "edge/campus_risk_deploy/check_edge.py": {
-      "sha256": "77b7de92e45ff2adc7805c1490a203b69aa3e2805af17c4cfca95f76d3af9c4a",
-      "origin": "verified_deployment_with_applied_0715_patch"
+      "sha256": "c6cc821f7d7d2241cb324ae5b7e5c35a1dca8c5ce12284fa573fe62d3628cde4",
+      "origin": "deployment_tool_gate0610"
     },
     "edge/campus_risk_deploy/capture/capture.py": {
-      "sha256": "848c1fa328f91457edf47ede4b46f723c92337090a6b1d3d24d6ae2d0e4a27e8",
+      "sha256": "6fefa28034efd05a19c86459ecee78a2bda646352d3ce127d998d90e35bb4ac7",
       "origin": "verified_deployment_with_applied_0715_patch"
     },
     "edge/campus_risk_deploy/capture/auto_protocol.py": {
-      "sha256": "26b452d618be66327fc874e5e802299c0fc5b61bcd81c88efbe13b26bc3f073c",
+      "sha256": "7ceb073d72d85a1f0521d0cbcca58a051f64b2b1007f492c412f266debc1902c",
       "origin": "verified_deployment_with_applied_0715_patch"
     },
     "edge/campus_risk_deploy/capture/reliable_usb.py": {
@@ -42,12 +42,12 @@
       "origin": "verified_deployment_with_applied_0715_patch"
     },
     "edge/campus_risk_deploy/capture/auto_inference.py": {
-      "sha256": "331123ca810d9961aee5546b6fc631a2c268edb4c234b988fa0fd1cafd0a6281",
+      "sha256": "6cd80de8aef9aa2c75292dad601a4a831b14fa8c607766ab7cc618f5927ede30",
       "origin": "verified_deployment_with_applied_0715_patch"
     },
     "edge/campus_risk_deploy/capture/qwen_inference.py": {
-      "sha256": "74bb9af678a9c5aa1a1713832caaaf1cbac35aca88d1a92c8bbec49193b3b372",
-      "origin": "verified_deployment_with_applied_0715_patch"
+      "sha256": "afbd3613c6d1117f3e9c52cf63cde819335cad7015cf0b6e9742039b7892b37c",
+      "origin": "deployed_source_gate0610"
     },
     "center/center.py": {
       "sha256": "003e69904aaca8fa9b9caaa519e1f900b14daef8917ad7e6b99c55e16ede646a",
@@ -58,16 +58,16 @@
       "origin": "current_center_source_20261118"
     },
     "center/decision.py": {
-      "sha256": "55fc13a5f12e659412e767f2984bceaf7d9c2ba1c7152e0585227e7e54d56c2c",
-      "origin": "current_center_source_20261118"
+      "sha256": "a6a83497a95694a41ce7bb367de1d8a43be0a2269af4002e42640150deec0ea2",
+      "origin": "deployed_source_gate0610"
     },
     "center/web_auth.py": {
       "sha256": "088a56a842a1dd77d389fda90df1aadced59d2b128b14711339017e41745b05b",
       "origin": "current_center_source_20261118"
     },
     "center/dashboard.html": {
-      "sha256": "13174b29a6eb4b2f0b21a3cfc754f791958890ca1022998e6f7a62e72513052a",
-      "origin": "running_center_visual_update_20261119"
+      "sha256": "7a2d6214a35688622021d585fada2be1efeeaf2a09e438c2917b2f889948e350",
+      "origin": "deployed_source_gate0610"
     },
     "center/set_web_password.py": {
       "sha256": "53686398081d5865a1579749fa91602b86bf08724899b7098f73bf31b9fe1b9e",
@@ -76,10 +76,15 @@
     "center/capture/ced_observer.py": {
       "sha256": "3ece60dd59db1f9bb595b3cb750bf30641950d5c86028e9f48e848ce454824ff",
       "origin": "preserved_active_center_CED_observer"
+    },
+    "edge/campus_risk_deploy/capture/profanity_gate.py": {
+      "sha256": "db0b80527315dc8ec7a6589f49a1925eef3062e4333e0acca0801536bd821e6b",
+      "origin": "deployed_source_gate0610"
     }
   },
   "qwen_sha256": "415e7a97c4b68ab42e6494d4c17bef887217632e644a206ee61408f2e0bcca98",
   "qwen_bytes": 2012012128,
   "policy": "rbt3_fusion0715_then_qwen35_2b_clean_v2_q8",
-  "threshold": 0.715
+  "threshold": 0.715,
+  "source_hash_mode": "normalized_lf"
 }

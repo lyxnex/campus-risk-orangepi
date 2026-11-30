@@ -7,6 +7,7 @@ p.add_argument('--config',type=Path,default=Path(__file__).with_name('edge_confi
 a=p.parse_args(); c=load_json(a.config); root=Path(c['state_dir'])
 print('DECISION_POLICY',c.get('decision_policy'))
 print('RBT3_FUSION_THRESHOLD',c.get('rbt3_fusion_threshold',.5))
+print('GATE_THRESHOLD',c.get('gate_threshold'))
 print('UPLOAD_ENABLED',c.get('upload_enabled',True))
 print('CENTER_URL',c['center_url'])
 print('STATUS')

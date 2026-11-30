@@ -27,7 +27,7 @@
 | --- | --- |
 | `edge_service.py` | 三个长期运行线程：采音、推理、候选上传；写 `status.json` 并管理本地状态。 |
 | `common.py` | 事件结构、哈希、JSON 原子写入等两端共享基础函数。 |
-| `decision.py` | RBT3→Qwen 两级判决规则、策略名称、候选条件。 |
+| `decision.py` | 三支路门控→Qwen 判决规则、策略名称、候选条件。 |
 | `qwen_runtime.py` | 本地 llama-server 的模型路径、进程控制和 Qwen 请求。 |
 | `qwen_system_prompt.txt` | 当前 Qwen 布尔风险判断提示词；变更需重新验证。 |
 | `check_edge.py` | 板端环境与配置检查工具。 |
@@ -36,7 +36,8 @@
 | `capture/reliable_usb.py` | ACK、重发和重复帧处理。 |
 | `capture/host_health.py` | 主机资源与温度健康信息。 |
 | `capture/auto_inference.py` | SenseVoice 转写、RBT3 基础推理方法；Qwen 引擎继承其中部分方法。 |
-| `capture/qwen_inference.py` | 0.715 门控、Qwen 复核与候选结果。 |
+| `capture/qwen_inference.py` | 三支路 0.610 门控、Qwen 复核与候选结果。 |
+| `capture/profanity_gate.py` | 本地脏话完整词及片段匹配、关键词分和三支路加权公式。 |
 
 ## Windows 中心和网页
 

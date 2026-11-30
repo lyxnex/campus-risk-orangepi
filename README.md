@@ -1,10 +1,41 @@
 # 香橙派校园风险语言检测
 
-这是从已运行版本整理到 GitHub 仓库的完整**源码与配置流程**。2026-11-18 对旧板做了只读导出，12 份板端源码与本目录逐文件 SHA256 一致；2026-11-19 在第二块同镜像香橙派完成资产核对、依赖安装、麦克风采音、录音推理、中心设备认证和服务自启检查。风险事件上传与网页试听仍待真实候选出现后验收。
+本仓库提供香橙派 5 Pro、ESP32S3 麦克风和 Windows 中心网页的源码、模型附件清单及从新硬件部署的步骤。每个现场自行创建 Tailscale 网络、设备配对凭据和数据目录。
+>>>>>>> 2d38241 (Document and package three-branch risk gate)
 
 ## 当前流程
 
-ESP32S3 USB 有线采音 → SenseVoice 转写/情绪 → RBT3 情绪融合分数 ≥ 0.715 → 微调 Qwen3.5-2B Q8_0 输出布尔风险判断 → 仅风险候选通过 HTTP POST 上传中心 → 网页人工复核。
+ESP32S3 USB 采音 → SenseVoice 转写与情绪 → RBT3 语义、脏话词表、愤怒指示三支路加权 → 达到 0.610 后交给微调 Qwen3.5-2B Q8_0 复核 → 风险候选上传中心 → 网页人工复核。
+
+## 运行原理图
+
+```mermaid
+flowchart LR
+    A["麦克风 + ESP USB 固件"] --> B["香橙派持续监听<br/>VAD 触发并保存 WAV"]
+    B --> C["SenseVoice：语音转文字<br/>同时给出情绪标签"]
+    C --> D["RBT3<br/>文字语义风险分 0～1"]
+    C --> E["本地脏话词表<br/>完整词或片段匹配<br/>取最高关键词分 0～1"]
+    C --> F["愤怒指示<br/>识别为愤怒＝1，否则＝0"]
+    D --> G["门控分＝0.60×RBT3<br/>＋0.20×关键词<br/>＋0.20×愤怒"]
+    E --> G
+    F --> G
+    G -->|"低于 0.610"| H["跳过 Qwen<br/>结果留在板端"]
+    G -->|"达到 0.610"| I["微调 Qwen3.5-2B Q8<br/>复核是否为风险内容"]
+    I -->|"否"| H
+    I -->|"是"| J["打包候选事件与录音"]
+    J --> K["通过 Tailscale<br/>上传到中心电脑"]
+    K --> L["中心网页展示<br/>由人试听和复核"]
+    classDef source fill:#eaf3ff,stroke:#477db3,color:#18324d
+    classDef branch fill:#edf7f2,stroke:#579375,color:#183d2a
+    classDef gate fill:#fff2d9,stroke:#c28a29,color:#573c12
+    classDef output fill:#f2edff,stroke:#8067b3,color:#30234d
+    class A,B,C source
+    class D,E,F branch
+    class G,I gate
+    class H,J,K,L output
+```
+
+关键词支路是固定本地词表，不需另下载模型；完整词和片段分别计分，重复命中只取最高分。愤怒指示来自 SenseVoice 的情绪标签。旧融合分保留作诊断，不决定这套规则是否进入 Qwen。
 
 当前硬件验证对象为香橙派 5 Pro 8 GB、Linux ARM64 / Ubuntu 22.04 / RK3588、同型号 XMOS+ESP32S3 麦克风。采音连接 ESP 的 USB，固件协议 RUSBAUT2。第二支麦克风已完成固件和现场讲话采集；新增麦克风仍需单独确认身份、刷写并绑定本机串口。
 
@@ -25,7 +56,7 @@ ESP32S3 USB 有线采音 → SenseVoice 转写/情绪 → RBT3 情绪融合分�
 ## 目录
 
 ```text
-edge/campus_risk_deploy/  已核验的板端 12 份运行模块/提示词
+edge/campus_risk_deploy/  板端采音、推理、门控和上传源码
 center/                  当前网页、接收端与本地密码设置工具
 firmware/                ESP32S3 固件源码、四段已验证镜像、刷写工具与清单
 config/                  无实际令牌、地址和麦克风身份的配置示例
@@ -68,7 +99,7 @@ source_manifest.json     当前整理源码的 SHA256 和已核验版本
 - SHA256：`415e7a97c4b68ab42e6494d4c17bef887217632e644a206ee61408f2e0bcca98`
 - llama.cpp commit：`aa75ff3239f9cc675b081697deda9e1b112345c6`
 
-保留 2 线程、2048 上下文和已有温度/内存保护。原始提示词、融合公式、阈值和模型哈希应保持一致。
+保留 2 线程、2048 上下文和已有温度/内存保护。部署时按当前配置示例设置三支路权重和 0.610 门槛；修改模型、词表或门槛后应另行评估。
 
 ## 数据和凭据
 
@@ -82,7 +113,7 @@ source_manifest.json     当前整理源码的 SHA256 和已核验版本
 
 CED-mini 保留在中心电脑上，源码为 `center/capture/ced_observer.py`，资产校验清单为 `model_manifests/ced-mini.json`，中心直接依赖版本为 `requirements/center-ced.txt`。独立模型附件 `ced-mini-assets.zip` 已上传至同一私人 Release，按清单校验后安装。
 
-CED 对收到的风险候选录音补算 Speech、Music、Shout 等声学事件分数，用于人工复核辅助，不改变 RBT3→Qwen 的风险门控。旧板删除的是未使用的 CED 副本，当前电脑原模型、配置和已有分析结果均保留。
+CED 对收到的风险候选录音补算 Speech、Music、Shout 等声学事件分数，用于人工复核辅助，不参与板端三支路门控或 Qwen 判定。CED 部署在中心电脑上，无需在香橙派加载。
 
 模型 ONNX 大小为 10,890,069 字节，SHA256 为 `2a86374dbe1fa03e96b0acf6a02618ac71852d12aa3d72a030b062ff1e5c5434`。附件四份模型文件均按清单核验。`tools/install_ced_assets.py` 将其放到 `assets/orangepi_ced/ced-mini`；新现场配置放在 `private/center_config.json` 时，生成器会正确写入相对模型路径。
 
