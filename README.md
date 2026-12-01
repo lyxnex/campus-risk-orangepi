@@ -1,7 +1,7 @@
 # 香橙派校园风险语言检测
 
 本仓库提供香橙派 5 Pro、ESP32S3 麦克风和 Windows 中心网页的源码、模型附件清单及从新硬件部署的步骤。每个现场自行创建 Tailscale 网络、设备配对凭据和数据目录。
->>>>>>> 2d38241 (Document and package three-branch risk gate)
+
 
 ## 当前流程
 
