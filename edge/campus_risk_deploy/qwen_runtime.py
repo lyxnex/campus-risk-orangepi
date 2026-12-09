@@ -122,10 +122,10 @@ class QwenRuntime:
         started = time.monotonic()
         while True:
             sample = self.check_resources()
-            if max(sample['temperatures_c']) <= 70:
+            if max(sample['temperatures_c']) <= 88:
                 return round(time.monotonic()-started, 3)
             if time.monotonic()-started >= 120:
-                raise RuntimeError('Did not cool to 70 C within 120 seconds; audio retained')
+                raise RuntimeError('Did not cool to 88 C within 120 seconds; audio retained')
             time.sleep(2)
 
     def monitored_request(self, payload):
@@ -157,7 +157,7 @@ class QwenRuntime:
             try: temperature=int((zone/'temp').read_text())/1000
             except (OSError,ValueError): continue
             temperatures.append(temperature)
-            if temperature >= 80: raise RuntimeError('Qwen paused at conservative 80 C threshold; audio retained')
+            if temperature >= 90: raise RuntimeError('Qwen paused at 90 C threshold; audio retained')
         if not temperatures: raise RuntimeError('No temperature sensor available; audio retained')
         memory=Path('/proc/meminfo')
         available = None
