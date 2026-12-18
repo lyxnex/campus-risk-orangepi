@@ -1,0 +1,15 @@
+[
+  {
+    "device_id": "orangepi-1",
+    "site_id": "site-1",
+    "ip": "CHANGEME_ORANGEPI_1_TAILSCALE_IPV4",
+    "token_file": "radar-site-1.token"
+  },
+  {
+    "device_id": "orangepi-2",
+    "site_id": "site-2",
+    "ip": "CHANGEME_ORANGEPI_2_TAILSCALE_IPV4",
+    "token_file": "radar.token",
+    "legacy_device_ids": ["orangepi5pro-radar"]
+  }
+]

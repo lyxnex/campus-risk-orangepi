@@ -1,0 +1,17 @@
+{
+  "cli_port": "auto",
+  "data_port": "auto",
+  "expect_chip": "WR68",
+  "raw_enabled": true,
+  "raw_max_mb": 256,
+  "window_s": 3.0,
+  "step_s": 2.5,
+  "stall_s": 5.0,
+  "min_free_gib": 2.0,
+  "max_duty_cycle": 0.5,
+  "temp_warn_c": 85,
+  "temp_stop_c": 95,
+  "overtemp_cooldown_s": 300,
+  "baud_cli": 115200,
+  "baud_data": 921600
+}

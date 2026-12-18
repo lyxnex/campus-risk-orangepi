@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>校园风险 · 中心复核</title>
+<link rel="icon" type="image/png" href="/ui/campus_safety_logo.png">
+<link rel="stylesheet" href="/ui/review.css">
+<style>
+  canvas { display: block; max-width: 100%; height: auto; background: white; border: 1px solid #b8c5d1; border-radius: 6px; }
+  .controls { margin: 12px 0; }
+  input[type="range"] { width: min(360px, 55vw); vertical-align: middle; }
+  .radar-result { display: block; margin-top: .3rem; color: #63400c; }
+  .radar-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; margin: 14px 0 18px; padding: 14px 16px; background: #f4f7fa; border: 1px solid #dce4eb; border-radius: 6px; }
+  .radar-meta dt { color: #385671; font-size: .85em; }
+  .radar-meta dd { margin: 4px 0 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .radar-meta .result-value { color: #63400c; font-weight: 600; }
+  @media (max-width: 900px) { .radar-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 420px) { .radar-meta { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<header class="center-header"><h1>校园风险 · 中心复核</h1></header>
+<nav id="modeNav" class="mode-nav" aria-label="检测模态" hidden>
+  <a href="/">语音检测</a>
+  <a href="/radar" aria-current="page">雷达监测</a>
+</nav>
+<main>
+<div id="workspace" hidden>
+  <p>已登录中心 <button id="logout">退出登录</button></p>
+  <p id="centerStatus" class="center-status" role="status"></p>
+  <p id="back" hidden><a id="backList" href="/radar">← 返回事件列表</a></p>
+  <section id="list">
+    <div class="list-toolbar">
+      <strong>雷达事件</strong>
+      <span id="count" class="muted"></span>
+      <button id="refresh">刷新</button>
+      <label>人工复核 <select id="radarFilter"><option value="全部">全部</option><option>待复核</option><option>日常活动</option><option>疑似风险</option><option>无法判断</option></select></label>
+    </div>
+    <div class="table-scroll">
+      <table class="event-table">
+        <colgroup>
+  <col class="event-time"><col class="event-device"><col class="event-evidence">
+  <col class="event-models"><col class="event-review"><col class="event-action">
+</colgroup>
+        <thead><tr><th>板端判定时间</th><th>设备 / 场景</th><th>证据与系统判断</th><th>各模型评分</th><th>人工复核</th><th></th></tr></thead>
+        <tbody id="events"></tbody>
+      </table>
+    </div>
+    <div id="empty" class="empty" hidden></div>
+  </section>
+  <section id="detail" class="detail" hidden>
+    <h2>触发窗口点云</h2>
+    <div id="audioLinks"></div>
+    <dl id="meta" class="radar-meta"></dl>
+    <canvas id="plot" width="720" height="350" aria-label="雷达点云俯视图"></canvas>
+    <div class="controls">
+      <button id="play">播放</button>
+      <label>帧 <input id="frame" type="range" min="1" max="75" value="1"></label>
+      <output id="frame-number">1/75</output>
+      <a id="download" download="radar-event.json">下载点云 JSON</a>
+    </div>
+    <p><label>人工结果 <select id="review"><option disabled>待复核</option><option>日常活动</option><option>疑似风险</option><option>无法判断</option></select></label></p>
+    <button id="save">保存人工结果</button><span id="saved" role="status"></span>
+  </section>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const decisionNames = new Map([
+  ['model_disagreement', '分歧 · 待复核'],
+  ['agreed_risk', '一致 · 疑似风险'],
+  ['legacy_candidate', '历史候选']
+]);
+const decisionName = value => decisionNames.get(value) || '历史候选';
+const voteName = vote => vote ? '疑似风险' : '日常';
+let selected;let csrf="";let radarItems=[];let downloadUrl;
+let timer;
+let bounds;
+const time = value => value ? new Date(value).toLocaleString('zh-CN', {hour12:false}) : '未知';
+function returnToLogin() {
+  $('modeNav').hidden = true;
+  $('workspace').hidden = true;
+  const redirect = new URLSearchParams({return:'radar'});
+  const event = new URLSearchParams(location.search).get('event');
+  if (/^[a-f0-9]{64}$/.test(event || '')) redirect.set('radar_event', event);
+  location.replace('/?' + redirect);
+}
+function showError(error) {
+  $('centerStatus').textContent = error.message;
+  $('centerStatus').className = 'center-status error';
+}
+async function query(path, options) {
+  const headers=new Headers(options?.headers||{});if(options?.method==='POST')headers.set('X-CSRF-Token',csrf);
+  const response = await fetch(path, {...options,headers,credentials:'same-origin'});
+  if(response.status===401){returnToLogin();throw Error('请登录中心');}
+  if (!response.ok) throw new Error('请求失败 ' + response.status);
+  return response.json();
+}
+async function refresh() {
+  const [radar, center] = await Promise.all([query('/api/radar/events'), query('/api/status')]);
+  radarItems = radar.events;
+  $('count').textContent = '共 ' + radar.total + ' 条，显示最近 ' + radarItems.length + ' 条';
+  $('centerStatus').textContent = radar.status || ('已连接 · 中心时间 ' + time(center.server_time) +
+    ' · 磁盘剩余 ' + center.disk_free_gib + ' GiB · 页面时间按浏览器当地时区显示');
+  $('centerStatus').className = radar.status ? 'center-status error' : 'center-status';
+  renderRows();
+}
+function renderRows(){const items=radarItems.filter(item=>$('radarFilter').value==='全部'||item.verdict===$('radarFilter').value);
+  const rows = items.map(item => {
+    const row = document.createElement('tr');
+    row.insertCell().textContent = time(item.observed);
+    const device = row.insertCell();
+    device.className = 'device-cell';
+    const scene = document.createElement('div');
+    scene.className = 'device-scene';
+    scene.textContent = (item.site_name || '采集点未登记') + ' /';
+    const deviceName = document.createElement('div');
+    deviceName.className = 'device-name';
+    const chip = document.createElement('span');
+    chip.className = 'device-chip';
+    chip.setAttribute('aria-hidden', 'true');
+    chip.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg>';
+    deviceName.append(chip, document.createTextNode(item.device));
+    device.append(scene, deviceName);
+    const evidence = row.insertCell();
+    evidence.textContent = item.replay_sample ? '历史回放 · ' + item.replay_sample : '雷达点云';
+    const result = document.createElement('span');
+    result.className = 'radar-result';
+    result.textContent = decisionName(item.decision);
+    evidence.append(result);
+    const scores = row.insertCell();
+    scores.className = 'model-scores';
+    scores.textContent = 'RadHAR：' + item.rad.toFixed(3) + '\nXRF55：' + item.xrf.toFixed(3);
+    row.insertCell().textContent = item.verdict;
+    const link = document.createElement('a');
+    link.className = 'review-button';
+    link.textContent = '查看复核';
+    link.href = '/radar?' + new URLSearchParams({event: item.id});
+    row.insertCell().append(link);
+    return row;
+  });
+  $('events').replaceChildren(...rows);
+  $('empty').textContent = '暂无对应雷达事件。';
+  $('empty').hidden = Boolean(items.length);
+}
+async function openEvent(id) {
+  stop();
+  const url = '/api/radar/event?' + new URLSearchParams({id});
+  selected = await query(url);
+  const x = selected.points.map(row => row[1]);
+  const y = selected.points.map(row => row[2]);
+  bounds = [Math.min(-1, ...x), Math.max(1, ...x), Math.min(0, ...y), Math.max(1, ...y)];
+  renderMetadata(selected);
+  if(downloadUrl)URL.revokeObjectURL(downloadUrl);downloadUrl=URL.createObjectURL(new Blob([JSON.stringify(selected,null,2)],{type:'application/json'}));$('download').href=downloadUrl;
+  $('audioLinks').replaceChildren();
+  for(const link of selected.audio_links||[]){const a=document.createElement('a');a.className='association'+(link.kind==='confirmed'?' formal':'');a.textContent=link.label+' · 返回语音 '+link.audio_id; a.href='/?'+new URLSearchParams({view:'review',device:link.audio_device,event:link.audio_id});const p=document.createElement('p');p.textContent='语音 '+new Date(link.audio_start).toLocaleString()+' — '+new Date(link.audio_end).toLocaleString()+'；雷达 '+new Date(link.radar_start).toLocaleString()+' — '+new Date(link.radar_end).toLocaleString();$('audioLinks').append(a,p);}
+  const currentVerdict = selected.verdict || '待复核';
+  $('review').value = currentVerdict;
+  $('save').disabled = currentVerdict === '待复核';
+  $('detail').hidden = false;
+  $('frame').value = 1;
+  draw();
+}
+function renderMetadata(event) {
+  const fields = [
+    [event.replay_sample ? '回放端场景' : '场景', event.site_name || '采集点未登记'],
+    ['设备编号', event.device_id],
+    ['板端判定时间', time(event.observed_utc)],
+    ['系统判断', decisionName(event.decision), 'result-value']
+  ];
+  if (typeof event.radhar_vote === 'boolean') fields.push(['RadHAR 投票', voteName(event.radhar_vote)]);
+  if (typeof event.xrf55_vote === 'boolean') fields.push(['XRF55 投票', voteName(event.xrf55_vote)]);
+  fields.push(['点云窗口', '约 5 秒 · ' + event.points.length + '/' + event.raw_points + ' 个点 · X/Y 单位为米']);
+  if (event.replay_sample) fields.push(['历史回放样本', event.replay_sample]);
+  $('meta').replaceChildren(...fields.map(([label, value, cssClass]) => {
+    const item = document.createElement('div');
+    const term = document.createElement('dt');
+    term.textContent = label;
+    const description = document.createElement('dd');
+    description.textContent = value;
+    if (cssClass) description.className = cssClass;
+    item.append(term, description);
+    return item;
+  }));
+}
+function draw() {
+  const frame = Number($('frame').value);
+  $('frame-number').value = frame + '/75';
+  const canvas = $('plot');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const [xmin,xmax,ymin,ymax] = bounds;
+  const margin = 34;
+  const scale = Math.min((canvas.width-2*margin)/(xmax-xmin),(canvas.height-2*margin)/(ymax-ymin));
+  const x = value => canvas.width/2 + (value-(xmin+xmax)/2)*scale;
+  const y = value => canvas.height/2 - (value-(ymin+ymax)/2)*scale;
+  ctx.strokeStyle = '#a1adb3';
+  ctx.beginPath(); ctx.moveTo(x(xmin),y(0)); ctx.lineTo(x(xmax),y(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x(0),y(ymin)); ctx.lineTo(x(0),y(ymax)); ctx.stroke();
+  ctx.fillStyle = '#647680';
+  ctx.fillText('X', x(xmax), y(0)-5);
+  ctx.fillText('Y', x(0)+5, y(ymax));
+  for (const [index,px,py] of selected.points) {
+    if (index > frame || index < frame-3) continue;
+    ctx.fillStyle = 'rgba(12,105,127,' + ((4+index-frame)/4) + ')';
+    ctx.beginPath(); ctx.arc(x(px),y(py),2.5,0,2*Math.PI); ctx.fill();
+  }
+}
+function stop() {
+  clearInterval(timer);
+  timer = undefined;
+  $('play').textContent = '播放';
+}
+$('play').onclick = () => {
+  if (timer) return stop();
+  if (+$('frame').value >= 75) $('frame').value = 1;
+  $('play').textContent = '暂停';
+  timer = setInterval(() => {
+    if (+$('frame').value >= 75) return stop();
+    $('frame').value = +$('frame').value + 1;
+    draw();
+  }, 1000/15);
+};
+$('frame').oninput = draw;
+$('refresh').onclick = () => refresh().catch(showError);
+$('review').onchange = () => { $('save').disabled = false; };
+$('save').onclick = async () => {
+  if (!selected) return;
+  const verdict = $('review').value;
+  $('save').disabled = true;
+  $('saved').textContent = '正在保存…';
+  try {
+    await query('/api/radar/review', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({event_id: selected.event_id, verdict})
+    });
+    $('saved').textContent = '已保存 · ' + verdict;
+  } catch (error) {
+    $('saved').textContent = '保存失败，请重试';
+    showError(error);
+  } finally {
+    $('save').disabled = false;
+  }
+};
+$('logout').onclick = async () => {
+  try {
+    await query('/api/logout', {method:'POST'});
+    location.replace('/');
+  } catch (error) { showError(error); }
+};
+$('radarFilter').value = sessionStorage.getItem('radar_filter') || '全部';
+$('radarFilter').onchange = () => {
+  sessionStorage.setItem('radar_filter', $('radarFilter').value);
+  renderRows();
+};
+const eventId = new URLSearchParams(location.search).get('event');
+window.addEventListener('pagehide', () => {
+  stop();
+  if (!eventId) sessionStorage.setItem('radar_scroll', String(window.scrollY));
+  if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+(async () => {
+  const session = await query('/api/session');
+  csrf = session.csrf;
+  $('modeNav').hidden = false;
+  $('workspace').hidden = false;
+  if (eventId) {
+    $('list').hidden = true;
+    $('back').hidden = false;
+    await openEvent(eventId);
+  } else {
+    await refresh();
+    window.scrollTo(0, Number(sessionStorage.getItem('radar_scroll') || 0));
+    setInterval(() => refresh().catch(showError), 10000);
+  }
+})().catch(showError);
+</script>
+</html>

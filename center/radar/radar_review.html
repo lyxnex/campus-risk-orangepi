@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雷达事件复核</title>
+<style>
+  body {font: 16px system-ui,sans-serif; color:#18232d; background:#f4f6f7; margin:0}
+  main {max-width:1100px; padding:2rem; margin:auto}
+  h1 {font-size:1.65rem}
+  table {width:100%; border-collapse:collapse; background:white}
+  th,td {text-align:left; border-bottom:1px solid #dce3e6; padding:.65rem}
+  button,a {color:#075969; font:inherit}
+  button {cursor:pointer; border:1px solid #83aab1; border-radius:4px; background:white; padding:.35rem .65rem}
+  button:hover {background:#edf7f9}
+  section {margin-top:1rem}
+  canvas {display:block; max-width:100%; background:#fff; border:1px solid #83aab1}
+  input {vertical-align:middle; width:min(400px,70vw)}
+  .controls {margin:.75rem 0; display:flex; flex-wrap:wrap; align-items:center; gap:.6rem}
+  .list {overflow:auto}
+</style>
+<main>
+  <h1>雷达事件复核</h1>
+  <div class="controls">
+    <label>采集点
+      <select id="site">
+        <option value="">全部采集点</option>
+        <option value="site-1">现场采集点1</option>
+        <option value="site-2">现场采集点2</option>
+      </select>
+    </label>
+    <button id="refresh">刷新</button><span id="status" role="status"></span>
+  </div>
+  <div class="list">
+    <table>
+      <thead><tr><th>板端检测时间</th><th>采集点</th><th>设备</th><th>系统判断</th><th>RadHAR</th><th>XRF55</th><th>人工复核</th><th>证据</th></tr></thead>
+      <tbody id="events"></tbody>
+    </table>
+  </div>
+  <section id="detail" hidden>
+    <h2>触发窗口点云</h2>
+    <p id="meta"></p>
+    <canvas id="plot" width="720" height="350" aria-label="雷达点云俯视图"></canvas>
+    <div class="controls">
+      <button id="play">播放</button>
+      <label>帧 <input id="frame" type="range" min="1" max="75" value="1"></label>
+      <output id="frame-number">1/75</output>
+      <a id="download" download="radar-event.json">下载点云 JSON</a>
+    </div>
+    <div class="controls">
+      <button class="verdict">日常活动</button>
+      <button class="verdict">疑似风险</button>
+      <button class="verdict">无法判断</button>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const decisionName = {
+  agreed_risk: '一致 · 疑似风险',
+  model_disagreement: '分歧 · 待复核',
+  legacy_candidate: '历史候选'
+};
+let selected;
+let timer;
+let bounds;
+const status = message => { $('status').textContent = message; };
+async function query(path, options) {
+  const response = await fetch(path, options);
+  if (!response.ok) throw new Error('请求失败 ' + response.status);
+  return response.json();
+}
+async function refresh() {
+  const site = $('site').value;
+  const suffix = site ? '?site_id=' + encodeURIComponent(site) : '';
+  const items = await query('/api/review/events' + suffix);
+  if (site !== $('site').value) return;
+  const rows = items.map(item => {
+    if (site && item.site_id !== site) return null;
+    const row = document.createElement('tr');
+    const values = [new Date(item.observed).toLocaleString(), item.site_name || '未登记采集点',
+                    item.device, (item.replay_sample ? '历史回放 · ' : '') +
+                    (decisionName[item.decision] || '历史候选'), item.rad.toFixed(3),
+                    item.xrf.toFixed(3), item.verdict];
+    for (const value of values) row.insertCell().textContent = value;
+    const button = document.createElement('button');
+    button.textContent = '查看';
+    button.onclick = () => openEvent(item.id).catch(error => status(error.message));
+    row.insertCell().append(button);
+    return row;
+  }).filter(Boolean);
+  $('events').replaceChildren(...rows);
+  status(rows.length ? '显示最近 ' + rows.length + ' 条记录' : '当前采集点暂无事件');
+}
+async function openEvent(id) {
+  stop();
+  const url = '/api/review/events/' + id;
+  selected = await query(url);
+  const x = selected.points.map(row => row[1]);
+  const y = selected.points.map(row => row[2]);
+  bounds = [Math.min(-1, ...x), Math.max(1, ...x), Math.min(0, ...y), Math.max(1, ...y)];
+  const showVote = vote => vote ? '疑似风险' : '日常';
+  const votes = typeof selected.radhar_vote === 'boolean' ?
+    ['RadHAR ' + showVote(selected.radhar_vote), 'XRF55 ' + showVote(selected.xrf55_vote)] : [];
+  $('meta').textContent = [
+    selected.site_name || '未登记采集点', selected.device_id,
+    ...(selected.replay_sample ? ['历史回放 ' + selected.replay_sample] : []),
+    new Date(selected.observed_utc).toLocaleString(), decisionName[selected.decision] || '历史候选',
+    ...votes, '点云窗口约 5 秒',
+    selected.points.length + '/' + selected.raw_points + ' 个点', 'X/Y 单位为米'
+  ].join(' · ');
+  $('download').href = url;
+  $('detail').hidden = false;
+  $('frame').value = 1;
+  draw();
+}
+function draw() {
+  const frame = Number($('frame').value);
+  $('frame-number').value = frame + '/75';
+  const canvas = $('plot');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const [xmin,xmax,ymin,ymax] = bounds;
+  const margin = 34;
+  const scale = Math.min((canvas.width-2*margin)/(xmax-xmin),(canvas.height-2*margin)/(ymax-ymin));
+  const x = value => canvas.width/2 + (value-(xmin+xmax)/2)*scale;
+  const y = value => canvas.height/2 - (value-(ymin+ymax)/2)*scale;
+  ctx.strokeStyle = '#a1adb3';
+  ctx.beginPath(); ctx.moveTo(x(xmin),y(0)); ctx.lineTo(x(xmax),y(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x(0),y(ymin)); ctx.lineTo(x(0),y(ymax)); ctx.stroke();
+  ctx.fillStyle = '#647680';
+  ctx.fillText('X', x(xmax), y(0)-5);
+  ctx.fillText('Y', x(0)+5, y(ymax));
+  for (const [index,px,py] of selected.points) {
+    if (index > frame || index < frame-3) continue;
+    ctx.fillStyle = 'rgba(12,105,127,' + ((4+index-frame)/4) + ')';
+    ctx.beginPath(); ctx.arc(x(px),y(py),2.5,0,2*Math.PI); ctx.fill();
+  }
+}
+function stop() {
+  clearInterval(timer);
+  timer = undefined;
+  $('play').textContent = '播放';
+}
+$('play').onclick = () => {
+  if (timer) return stop();
+  if (+$('frame').value >= 75) $('frame').value = 1;
+  $('play').textContent = '暂停';
+  timer = setInterval(() => {
+    if (+$('frame').value >= 75) return stop();
+    $('frame').value = +$('frame').value + 1;
+    draw();
+  }, 1000/15);
+};
+$('frame').oninput = draw;
+$('refresh').onclick = () => refresh().catch(error => status(error.message));
+$('site').onchange = () => {
+  stop();
+  $('detail').hidden = true;
+  refresh().catch(error => status(error.message));
+};
+for (const button of document.querySelectorAll('.verdict')) {
+  button.onclick = async () => {
+    try {
+      await query('/api/review/verdict', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({event_id:selected.event_id, verdict:button.textContent})
+      });
+      await refresh();
+      status('已保存 · ' + button.textContent);
+    } catch (error) { status(error.message); }
+  };
+}
+refresh().catch(error => status(error.message));
+</script>
+</html>

@@ -14,8 +14,8 @@
       "origin": "deployed_source_gate0610"
     },
     "edge/campus_risk_deploy/qwen_runtime.py": {
-      "sha256": "8ca4c30e516bc472435c777f9c467c1bf1fb18fcd60add046d2c31074d474c0a",
-      "origin": "verified_deployment_with_applied_0715_patch"
+      "sha256": "036e3ae347c028925cbb0aee6840dd409c3e88ca3db4d946ad79c7889057701a",
+      "origin": "verified_unchanged_origin_main_1b60383"
     },
     "edge/campus_risk_deploy/qwen_system_prompt.txt": {
       "sha256": "8a942264ffd2a3a1292e0aa1d7bfd5f44927f61702f7f898e7e5d7b572ed3774",
@@ -50,8 +50,8 @@
       "origin": "deployed_source_gate0610"
     },
     "center/center.py": {
-      "sha256": "003e69904aaca8fa9b9caaa519e1f900b14daef8917ad7e6b99c55e16ede646a",
-      "origin": "current_center_source_20261118"
+      "sha256": "9e3c34dd7811e13ae6c7182a4d0d02613029f7bd964052b9961478fefd3378d0",
+      "origin": "radar_deployment_integration"
     },
     "center/common.py": {
       "sha256": "26d3ae7bfa1d39206b479f5954b5c68fd792fe6164192967227d3fcf7f04de7a",
@@ -66,8 +66,8 @@
       "origin": "current_center_source_20261118"
     },
     "center/dashboard.html": {
-      "sha256": "7a2d6214a35688622021d585fada2be1efeeaf2a09e438c2917b2f889948e350",
-      "origin": "deployed_source_gate0610"
+      "sha256": "7cacfd9ae694275ddc0296bbf1c770251dfbc4cebc9139b67853d7751f771257",
+      "origin": "radar_deployment_integration"
     },
     "center/set_web_password.py": {
       "sha256": "53686398081d5865a1579749fa91602b86bf08724899b7098f73bf31b9fe1b9e",
@@ -80,6 +80,94 @@
     "edge/campus_risk_deploy/capture/profanity_gate.py": {
       "sha256": "db0b80527315dc8ec7a6589f49a1925eef3062e4333e0acca0801536bd821e6b",
       "origin": "deployed_source_gate0610"
+    },
+    "center/bimodal.py": {
+      "sha256": "a3726a536d6e1e23fdee1d42542b55a52fd4e2223e4bfa470e077eac1781ad02",
+      "origin": "radar_deployment_integration"
+    },
+    "center/radar_dashboard.html": {
+      "sha256": "3b34142cd5c87377484f1842230b8dc7a60e8a52c413abb05140cdac31f76c3b",
+      "origin": "radar_deployment_integration"
+    },
+    "center/ui/review.css": {
+      "sha256": "c0d5aa589d373ae702dae1579aab0c364bcbbada958a2a5abbdc6895c846f935",
+      "origin": "radar_deployment_integration"
+    },
+    "center/radar/radar_review_center.py": {
+      "sha256": "be259ded9f5dad08f0f3819d8bc90bab6a5f37ad81162c9856ca02ec95b36b96",
+      "origin": "radar_deployment_integration"
+    },
+    "center/radar/radar_review.html": {
+      "sha256": "110c9cb82c0c11c16e98b6a19ac9f39f1b427920556c81a5972c9aa52140784a",
+      "origin": "radar_deployment_integration"
+    },
+    "config/radar-boards.example.json": {
+      "sha256": "b153e482285733b09090d7c9223b356525fb69b0441ed848386e65997f62b350",
+      "origin": "radar_deployment_integration"
+    },
+    "deploy/install_radar_board.sh": {
+      "sha256": "d63799fad94d7b73b5245f3b72f5d622f955942ddb4dbb320a88badc7cfac9a0",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/.gitattributes": {
+      "sha256": "17052b765ef5ea4a5c22de5ed5e3eb987b6719123d803d0c511301e5ea81017d",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/aop_background.py": {
+      "sha256": "77850dd9910e0f6d85f90cf43578324b3207820e41777f847ccdf64b874b0fee",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/aop_capture_replay.py": {
+      "sha256": "8ae6f14ef86bdeab5afd913901d1a9cd441e1ed172ef381e0d0cc134515c6efc",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/aop_sparse_maps.py": {
+      "sha256": "d18ec7dd318c489b49ffa9cd98a9fa3677fec86e748ac88881da6cc93e3d0082",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/import_models.py": {
+      "sha256": "dc4b99962f183eb32ea6bf521256e2c93774b95f88bdda6a1fadd308db55eaa9",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/models.sha256": {
+      "sha256": "467be3ad68e4eadb290cc7bae28a71618dfc092fd5caf9392c57eb12b936be86",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/NOTICE-RadHAR.txt": {
+      "sha256": "fd7fae4baf5f90abc8ba72026bea7b0c44aaac6780b4749e1a426fcfb0206058",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/observe_dual_radar_stream.py": {
+      "sha256": "21c506f728709394de617d472b30aabc6c51b183e4a4e33075035ee8b0755ff9",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/radar_agreement.py": {
+      "sha256": "81d2f9ddf48e8374c92fce5f0fa45f0b5d6f73de3b921524da92df2267004f4d",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/radar_trial.sh": {
+      "sha256": "0f1dbf97203181166e25502fdf6fb2a46b293c347863477f1111284c1f8c394f",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/replay_dual_radar_board.py": {
+      "sha256": "0dec2c637c81a3befecdd1e73c746981e758d9f56c660faa9f6117f71b5be482",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/run_dual_radar_live.py": {
+      "sha256": "2ebf7ed919bceeafed27b500a327cf138ad0f7bd4a910c30316c7a1def0030fd",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/voxelize.py": {
+      "sha256": "0c2a6e982634276b3b6019ca7cd08ae2b417e64cd9763a02ada54d9a2936763a",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/configs/capture.example.json": {
+      "sha256": "89d937d2449412b8804aecb23b8b16ea57cb13b842729961b4d2331e070841dc",
+      "origin": "radar_deployment_integration"
+    },
+    "edge/radar/configs/radar.cfg": {
+      "sha256": "cea2a84aeed62d3a65850b85e0d6eafea23cb44402afb72deb811e9a4cde3cdc",
+      "origin": "radar_deployment_integration"
     }
   },
   "qwen_sha256": "415e7a97c4b68ab42e6494d4c17bef887217632e644a206ee61408f2e0bcca98",

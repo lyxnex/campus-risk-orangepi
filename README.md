@@ -41,6 +41,8 @@ flowchart LR
 
 ## 从这个仓库开始部署或继续开发
 
+如需接入 IWR6843AOP 雷达，见[新香橙派雷达部署](docs/RADAR_ORANGEPI.md)。统一中心的雷达复核页为 `/radar`。
+
 1. 请仓库所有者授予此**私人仓库及 Release** 读取权限；下载/克隆源码。三份模型附件在 [v0.1.0-migration Release](https://github.com/lyxnex/campus-risk-orangepi/releases/tag/v0.1.0-migration)，不在普通 Git 文件中。
 2. 先按 [跨局域网 Tailscale 配置](docs/TAILSCALE_CROSS_NETWORK.md)让 Windows 中心和每块板加入同一现场 tailnet；若板端使用北邮校园网，先看 [校园网接入](docs/CAMPUS_NETWORK.md)。
 3. 在新 Windows 电脑按 [中心与网页配置](docs/CENTER_WINDOWS.md)安装 Python 依赖、核验 CED 模型、生成本现场 token/网页密码和每块板的配对文件，打开本地网页。

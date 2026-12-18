@@ -11,6 +11,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import shutil
 import ssl
+import sqlite3
 import tempfile
 import threading
 from urllib.parse import urlparse, parse_qs
@@ -19,6 +20,7 @@ import zipfile
 from common import SCHEMA, FILES, atomic_json, load_json, sha256, utc_now, valid_id
 from decision import POLICY, RULE, RULES, CLEAN_QWEN_POLICIES, serial_candidate, rule_for
 from web_auth import WebAuth, RateLimited, session_cookie
+from bimodal import Bimodal
 
 class Conflict(ValueError):
     pass
@@ -95,6 +97,7 @@ class Center:
         self.lock = threading.Lock()
         self.web_auth=WebAuth(config.get('web_password_hash'))
         self.config_dir=Path(config_dir).resolve()
+        self.bimodal=Bimodal(self)
         self.ced_stop=threading.Event();self.ced_thread=None
         if len(config.get('token', '')) < 32:
             raise ValueError('Generate a token with init_config.py first')
@@ -171,7 +174,7 @@ class Center:
         if not (p / 'event.json').exists(): raise FileNotFoundError('Event not found')
         return p
 
-    def list_events(self):
+    def list_events(self, limit=200):
         rows = []
         for path in self.inbox.glob('*/*/event.json'):
             try:
@@ -192,7 +195,7 @@ class Center:
             except (OSError, ValueError, KeyError):
                 logging.exception('Cannot read event %s', path)
         rows.sort(key=lambda x: x['capture_start_utc'], reverse=True)
-        return dict(total=len(rows), events=rows[:200])
+        return dict(total=len(rows), events=rows if limit is None else rows[:limit])
 
 def handler_for(center):
     class Handler(BaseHTTPRequestHandler):
@@ -253,6 +256,12 @@ def handler_for(center):
             route = urlparse(self.path)
             if route.path == '/':
                 return self.reply(200, Path(__file__).with_name('dashboard.html').read_bytes(), 'text/html; charset=utf-8')
+            if route.path == '/radar':
+                return self.reply(200, Path(__file__).with_name('radar_dashboard.html').read_bytes(), 'text/html; charset=utf-8')
+            if route.path == '/ui/review.css':
+                return self.reply(200, (Path(__file__).parent / 'ui' / 'review.css').read_bytes(), 'text/css; charset=utf-8')
+            if route.path == '/ui/campus_safety_logo.png':
+                return self.reply(200, (Path(__file__).parent / 'ui' / 'campus_safety_logo.png').read_bytes(), 'image/png')
             if route.path == '/healthz': return self.reply(200, dict(ok=True, code_version='clean_v2_q8_deploy_20261117', accepted_decision_policies=list(RULES), list_decision_policy=center.list_policy, capture_start_after_utc=center.capture_start_after.isoformat() if center.capture_start_after is not None else None))
             if route.path == '/api/device-check':
                 if not self.auth(device=True): return
@@ -264,8 +273,16 @@ def handler_for(center):
                     code_version='clean_v2_q8_deploy_20261117', accepted_decision_policies=list(RULES)))
             if not self.auth(): return
             try:
+                if route.path == '/api/radar/events':
+                    site = parse_qs(route.query).get('site_id', [None])[0]
+                    return self.reply(200, center.bimodal.radar_events(site))
+                if route.path == '/api/radar/event':
+                    return self.reply(200, center.bimodal.radar_event(parse_qs(route.query)['id'][0]))
+                if route.path == '/api/associations':
+                    q = parse_qs(route.query)
+                    return self.reply(200, center.bimodal.audio(q['device'][0], q['event'][0]))
                 if route.path=='/api/session':return self.reply(200,dict(ok=True,csrf=self.web_session['csrf'],expires_at=self.web_session['expires']))
-                if route.path == '/api/events': return self.reply(200, center.list_events())
+                if route.path == '/api/events': return self.reply(200, center.bimodal.annotate(center.list_events()))
                 if route.path == '/api/status':
                     return self.reply(200, dict(server_time=utc_now(), disk_free_gib=round(shutil.disk_usage(center.root).free / 1024**3, 2)))
                 if route.path == '/api/file':
@@ -279,6 +296,7 @@ def handler_for(center):
                     return self.reply(200, (p / name).read_bytes(), kind)
                 self.reply(404, dict(error='Unknown route'))
             except FileNotFoundError: self.reply(404, dict(error='Not found'))
+            except (OSError, sqlite3.Error): self.reply(503, dict(error='关联数据暂不可用；请稍后重试'))
             except (KeyError, ValueError, IndexError): self.reply(400, dict(error='Invalid request'))
 
         def do_POST(self):
@@ -288,14 +306,18 @@ def handler_for(center):
                 if not self.auth(csrf=True):return
                 center.web_auth.logout(self.headers.get('Cookie'))
                 return self.reply(200,dict(ok=True),headers={'Set-Cookie':session_cookie('',isinstance(self.connection,ssl.SSLSocket),0)})
-            if path not in ('/api/events', '/api/review'): return self.reply(404, dict(error='Unknown route'))
-            if not self.auth(device=path=='/api/events',csrf=path=='/api/review'):return
+            if path not in ('/api/events', '/api/review', '/api/radar/review'): return self.reply(404, dict(error='Unknown route'))
+            if not self.auth(device=path=='/api/events',csrf=path!='/api/events'):return
             try:
                 length = int(self.headers.get('Content-Length', '-1'))
                 limit = center.config.get('max_upload_bytes', 8 * 1024 * 1024) if path == '/api/events' else 16384
                 if not 0 < length <= limit: return self.reply(413, dict(error='Invalid content length'))
                 if shutil.disk_usage(center.root).free < center.config.get('min_free_gib', 1) * 1024**3 + length:
                     return self.reply(503, dict(error='Center disk space low'))
+                if path == '/api/radar/review':
+                    raw = self.rfile.read(length)
+                    if len(raw) != length: raise ValueError('Incomplete body')
+                    return self.reply(200, center.bimodal.review(json.loads(raw)))
                 if path == '/api/review':
                     raw = self.rfile.read(length)
                     if len(raw) != length: raise ValueError('Incomplete body')
@@ -333,7 +355,7 @@ def handler_for(center):
             except FileNotFoundError: self.reply(404, dict(error='Event not found'))
             except (ValueError, KeyError, TypeError, zipfile.BadZipFile, RuntimeError, EOFError, wave.Error) as e:
                 self.reply(400, dict(error=str(e)))
-            except OSError:
+            except (OSError, sqlite3.Error):
                 logging.exception('Storage/connection error')
                 try: self.reply(503, dict(error='Storage or connection error; retry later'))
                 except OSError: pass
