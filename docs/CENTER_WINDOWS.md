@@ -1,5 +1,7 @@
 # 在一台新的 Windows 电脑部署中心与网页
 
+需要桌面 EXE、离线依赖和语音加雷达一起启动时，请走 [Windows 双模态离线交付](WINDOWS_OFFLINE_PACKAGE.md)。下面保留源码部署流程。
+
 本页针对 Windows x64、Python 3.11、能访问 GitHub 和 Python 包源的新电脑。中心接收跨局域网香橙派的风险候选，保存录音与元数据，并提供本机网页复核。先按 [TAILSCALE_CROSS_NETWORK.md](TAILSCALE_CROSS_NETWORK.md)将中心和板端加入同一个现场 tailnet。板端安装见 [NEW_BOARD_IMPORT.md](NEW_BOARD_IMPORT.md)，麦克风固件见 [MIC_FIRMWARE.md](MIC_FIRMWARE.md)。**不要在已有正式中心电脑上运行首次初始化命令**；已有中心的 `center_config.json`、`center_data` 和 `recording_epoch.json` 必须保留。
 
 ## 1. 取得代码和 CED 模型

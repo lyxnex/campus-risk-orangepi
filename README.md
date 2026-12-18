@@ -81,17 +81,21 @@ bash deploy/install_radar_board.sh "$HOME/orangepi_dual_radar_live.zip"
 
 中心人员通过同一网页登录，在「语音检测」和「雷达监测」之间切换。[雷达复核页](http://127.0.0.1:8765/radar)可查看证据并保存人工结论。历史回放事件带专门标记，与现场语音事件的关联仅使用满足条件的现场记录。
 
+## Windows 双模态中心
+
+在新 Windows x64 电脑部署时，从 [Windows 双模态离线包](https://github.com/lyxnex/campus-risk-orangepi/releases/tag/v0.2.0-windows-bimodal-preview)下载 ZIP 和校验文件。安装人员按 [离线部署与重新打包](docs/WINDOWS_OFFLINE_PACKAGE.md)完成现场配对。使用者解压后双击 `校园风险中心.exe`，按提示选择数据存储位置并设置网页登录密码。
+
 ## 语音与中心部署
 
 1. 克隆仓库。语音和中心模型的三份附件见 [v0.1.0-migration Release](https://github.com/lyxnex/campus-risk-orangepi/releases/tag/v0.1.0-migration)。
 2. 先按 [跨局域网 Tailscale 配置](docs/TAILSCALE_CROSS_NETWORK.md)让 Windows 中心和每块板加入同一现场 tailnet；若板端使用北邮校园网，先看 [校园网接入](docs/CAMPUS_NETWORK.md)。
-3. 在新 Windows 电脑按 [中心与网页配置](docs/CENTER_WINDOWS.md)安装 Python 依赖、核验 CED 模型、生成本现场 token/网页密码和每块板的配对文件，打开本地网页。
+3. 在新 Windows 电脑按 [离线部署](docs/WINDOWS_OFFLINE_PACKAGE.md)安装中心，也可按 [中心与网页配置](docs/CENTER_WINDOWS.md)手动部署。
 4. 如需新增同型号麦克风，按 [固件与连接](docs/MIC_FIRMWARE.md)验证设备身份并配置 RUSBAUT2；已配置好的麦克风无需重刷。
 5. 每块香橙派按 [新板导入步骤](docs/NEW_BOARD_IMPORT.md)下载两份板端附件、核对哈希、绑定自己的麦克风和配对文件、安装 systemd 服务。
 6. 按 [开发说明](docs/DEVELOPMENT.md)继续添加功能；[逐文件说明](docs/FILE_MAP.md)可定位入口和依赖。
 7. 安装完成后按 [日常开机与故障恢复](docs/DAILY_STARTUP.md)检查中心、Tailscale、麦克风和板端服务。
 
-这套流程需要相同系统镜像、可用的 Python/Ubuntu 软件源、设备网络地址与现场独立凭据。仓库不会携带他人的 token、密码、Tailscale 身份或历史录音。当前发布不是无需现场输入的一键离线安装包。
+香橙派部署需要对应的系统镜像、可用的 Ubuntu 软件源、设备网络地址与现场独立凭据。现场 token、密码、Tailscale 身份和原始录音由现场保管。
 **代码请取 `main` 分支；`v0.1.0-migration` 页面用于取得模型附件。**该预发行版的自动源码 ZIP 对应较早的标签，不含后来补齐的中心/固件文档。
 克隆后可先运行 `py -3.11 .\tools\verify_repository.py`（Windows）或 `python3 tools/verify_repository.py`（Linux），核对运行源码与随仓库发布的固件文件。
 
@@ -105,6 +109,7 @@ center/radar/            Windows 雷达接收与独立复核服务
 firmware/                ESP32S3 固件源码、四段已验证镜像、刷写工具与清单
 config/                  无实际令牌、地址和麦克风身份的配置示例
 deploy/                  systemd、Windows 中心启动/自启和受限防火墙脚本
+packaging/windows/        Windows 桌面程序源码、离线打包及现场配对工具
 deploy/install_radar_board.sh  新香橙派雷达依赖和模型安装
 双击打开中心网页.bat   Windows 中心首次安装后的日常双击入口
 tools/export_running_board.py  在旧板只读导出当前源码、依赖清单、模型校验信息
@@ -126,7 +131,7 @@ requirements/README.md   旧板实际依赖导出位置及安装限制
 requirements/edge.lock.txt 旧板 Python 3.10.12 环境的包版本快照
 requirements/center-ced.txt Windows 中心 CED-mini 直接依赖
 assets.lock.json          旧板 13 项模型、tokenizer、ARM runtime 资产的大小和 SHA256
-release_assets.json       私人 Release 三个附件的大小和 SHA256
+release_assets.json       模型 Release 三个附件的大小和 SHA256
 model_manifests/ced-mini.json 中心 CED-mini 模型附件与内部文件校验
 docs/board-snapshot.json  旧板只读导出的源码哈希、平台和 runtime 动态库信息
 source_manifest.json     当前整理源码的 SHA256 和已核验版本
@@ -157,10 +162,10 @@ source_manifest.json     当前整理源码的 SHA256 和已核验版本
 
 ## CED-mini 辅助模型
 
-CED-mini 保留在中心电脑上，源码为 `center/capture/ced_observer.py`，资产校验清单为 `model_manifests/ced-mini.json`，中心直接依赖版本为 `requirements/center-ced.txt`。独立模型附件 `ced-mini-assets.zip` 已上传至同一私人 Release，按清单校验后安装。
+CED-mini 保留在中心电脑上，源码为 `center/capture/ced_observer.py`，资产校验清单为 `model_manifests/ced-mini.json`，中心直接依赖版本为 `requirements/center-ced.txt`。Windows 双模态离线包已包含该模型；手动部署时从模型 Release 下载 `ced-mini-assets.zip` 并按清单校验。
 
 CED 对收到的风险候选录音补算 Speech、Music、Shout 等声学事件分数，用于人工复核辅助，不参与板端三支路门控或 Qwen 判定。CED 部署在中心电脑上，无需在香橙派加载。
 
 模型 ONNX 大小为 10,890,069 字节，SHA256 为 `2a86374dbe1fa03e96b0acf6a02618ac71852d12aa3d72a030b062ff1e5c5434`。附件四份模型文件均按清单核验。`tools/install_ced_assets.py` 将其放到 `assets/orangepi_ced/ced-mini`；新现场配置放在 `private/center_config.json` 时，生成器会正确写入相对模型路径。
 
-中心环境需要 numpy 与 onnxruntime；上述依赖版本来自当前 Windows Python 3.11，不是新 ARM64 板端的依赖版本。原12MB Windows离线中心原型尚未集成CED及这两项额外依赖，不能把那个旧原型当作完整保留CED的交付包。
+中心离线包附带 Windows x64 Python 3.11 对应的 numpy 和 onnxruntime。ARM64 板端依赖见 [新板导入步骤](docs/NEW_BOARD_IMPORT.md)。

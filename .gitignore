@@ -9,6 +9,8 @@ venv/
 *.pem
 *.token
 boards.json
+site/
+review.sqlite3*
 *.gguf
 *.onnx
 *.safetensors
