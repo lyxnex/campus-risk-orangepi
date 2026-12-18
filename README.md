@@ -43,6 +43,34 @@ flowchart LR
 
 IWR6843AOP 以 15 FPS 采集点云，香橙派并行运行 XRF55 适配模型与 RadHAR。两路均判断疑似风险时上报候选，一路判断疑似风险时上报待复核，两路均判断日常时结果留在板端。中心记录采集点、板端判定时间和点云证据。
 
+### 雷达运行原理图
+
+```mermaid
+flowchart LR
+    A["IWR6843AOP<br/>15 FPS 采集点云"] --> B["香橙派<br/>背景校验与人体存在判断"]
+    B -->|"有人窗口"| C["每 30 帧评分一次<br/>约 2 秒一次"]
+    C --> D["RadHAR<br/>连续 3 窗达到 0.50，投风险票"]
+    C --> E["XRF55 适配模型<br/>任一窗达到 0.50，投风险票"]
+    D --> F["按 5 个评分窗口分组结算"]
+    E --> F
+    F -->|"两路均投风险票"| G["一致 · 疑似风险<br/>达成一致即上报"]
+    F -->|"仅一路投风险票"| H["分歧 · 待复核<br/>结算时上报"]
+    F -->|"完整有人组均未投风险票"| I["一致日常<br/>结果留在板端"]
+    G --> J["通过 Tailscale 上传候选<br/>采集点、判定时间与约 5 秒点云"]
+    H --> J
+    J --> K["Windows 统一复核页<br/>查看点云并保存人工结论"]
+    classDef source fill:#eaf3ff,stroke:#477db3,color:#18324d
+    classDef branch fill:#e6f4fb,stroke:#2c78a3,color:#17374d
+    classDef gate fill:#fff2d9,stroke:#c28a29,color:#573c12
+    classDef output fill:#f2edff,stroke:#8460a9,color:#30234d
+    class A,B,C source
+    class D,E branch
+    class F gate
+    class G,H,I,J,K output
+```
+
+### 新香橙派安装
+
 1. 直接克隆仓库的 `main` 分支，在香橙派上进入仓库根目录。
 2. 把项目组已有的 `orangepi_dual_radar_live.zip` 复制到新板，执行下列安装命令。安装脚本会创建独立 Python 环境、安装固定版本采集器，并核验导入的模型。
 3. 按[新香橙派雷达部署指南](docs/RADAR_ORANGEPI.md)登记设备、采集点与凭据，完成串口、空场、站立和候选上报验收。现场采集点1使用 `orangepi-1` / `site-1`，现场采集点2使用 `orangepi-2` / `site-2`。
