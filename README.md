@@ -74,11 +74,11 @@ flowchart LR
 ### 新香橙派安装
 
 1. 直接克隆仓库的 `main` 分支，在香橙派上进入仓库根目录。
-2. 把项目组已有的 `orangepi_dual_radar_live.zip` 复制到新板，执行下列安装命令。安装脚本会创建独立 Python 环境、安装固定版本采集器，并核验导入的模型。
+2. 向项目组取得雷达模型包 `orangepi_radar_models.zip`，复制到新板后执行下列命令。GitHub 提供源码和模型校验清单，模型包单独交付。安装脚本会创建独立 Python 环境、安装固定版本采集器，并核验导入的模型。
 3. 按[新香橙派雷达部署指南](docs/RADAR_ORANGEPI.md)登记设备、采集点与凭据，完成串口、空场、站立和候选上报验收。现场采集点1使用 `orangepi-1` / `site-1`，现场采集点2使用 `orangepi-2` / `site-2`。
 
 ```bash
-bash deploy/install_radar_board.sh "$HOME/orangepi_dual_radar_live.zip"
+bash deploy/install_radar_board.sh "$HOME/orangepi_radar_models.zip"
 ```
 
 中心人员通过同一网页登录，在「语音检测」和「雷达监测」之间切换。[雷达复核页](http://127.0.0.1:8765/radar)可查看证据并保存人工结论。历史回放事件带专门标记，与现场语音事件的关联仅使用满足条件的现场记录。

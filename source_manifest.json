@@ -106,7 +106,7 @@
       "origin": "radar_deployment_integration"
     },
     "deploy/install_radar_board.sh": {
-      "sha256": "d63799fad94d7b73b5245f3b72f5d622f955942ddb4dbb320a88badc7cfac9a0",
+      "sha256": "eb9f01ddb4ecf867a41636200f00ec384c47b71a4427d0e6e87ac56c5cb1930a",
       "origin": "radar_deployment_integration"
     },
     "edge/radar/.gitattributes": {

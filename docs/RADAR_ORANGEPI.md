@@ -6,7 +6,7 @@
 
 使新板和 Windows 中心加入同一现场 Tailscale 网络。登记新板实际的 Tailscale IPv4，现场采集点1用 `orangepi-1` / `site-1`，现场采集点2用 `orangepi-2` / `site-2`。同一编号只分配给该采集点的运行设备，替换设备时更新该项地址。如果旧板仍在使用，保留它的登记与凭据。 [Tailscale 配置](TAILSCALE_CROSS_NETWORK.md)
 
-按[中心配置](CENTER_WINDOWS.md)启动或更新原有统一中心，保留已有私密配置及历史数据。已有独立部署时应使用本分支的 `center/` 源码启动同一个中心，现有网页密码仍可使用。
+按[中心配置](CENTER_WINDOWS.md)启动或更新统一中心，保留已有私密配置及历史数据。已有 Windows 离线中心的现场可沿用[离线中心启动入口](WINDOWS_OFFLINE_PACKAGE.md)，现有网页密码仍可使用。
 
 在 Windows PowerShell 的仓库根目录执行以下步骤。中心已经登记设备时，编辑现有 `boards.json`，保留原有设备条目。
 
@@ -30,15 +30,15 @@ python -u center/radar/radar_review_center.py --ingest-ip $centerIp --boards "$d
 
 ## 2. 安装新香橙派
 
-在 ARM64 板上使用 Python 3.10 或 3.11 环境。先登录板端并确认具有雷达两个串口的读写权限，Linux 下通常由 `dialout` 组提供。安装系统依赖后，进入本仓库根目录。
+在 ARM64 板上使用 Python 3.10 或 3.11 环境。先登录板端并确认具有雷达两个串口的读写权限，Linux 下通常由 `dialout` 组提供。向项目组取得雷达模型包 `orangepi_radar_models.zip`，传到香橙派的家目录，进入本仓库根目录。
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y git python3-venv util-linux curl
-bash deploy/install_radar_board.sh "$HOME/orangepi_dual_radar_live.zip"
+bash deploy/install_radar_board.sh "$HOME/orangepi_radar_models.zip"
 ```
 
-`orangepi_dual_radar_live.zip` 是已有板端部署包，由项目组单独传到新板。安装器只导入其中 5 个哈希匹配的模型文件。它会将 Python 依赖、模型及固定版本采集器放到 `~/.local/share/campus-risk-radar/`。有同仓旧环境时可用 `RADAR_STATE_DIR` 指定独立目录。模型包中的旧脚本、录制、配置与凭据无需迁移。
+模型包内有 `radhar_frames.ts`、`radhar_embedding.ts`、`xrf55_sparse_source.ts`、`live_heads.npz` 和 `live_heads.json`。安装器逐个比对 [模型校验清单](../edge/radar/models.sha256)，通过后打印 `RADAR_MODELS_OK 5 files`。已有旧部署包 `orangepi_dual_radar_live.zip` 的现场也可将旧文件名作为参数，安装器只读取这五个模型文件。Python 依赖、模型及固定版本采集器放到 `~/.local/share/campus-risk-radar/`。有同仓旧环境时可用 `RADAR_STATE_DIR` 指定独立目录。
 
 部署用 RadHAR 编码器由上游发布的预训练分类器转换。XRF55 适配编码器使用项目点云表示训练，风险分类层由项目实采拟合。公开仓库提供源码、固定雷达配置和模型 SHA-256。项目组保留现用模型包，统一向拟部署的设备提供。 [RadHAR 上游](https://github.com/nesl/RadHAR) · [XRF55 上游](https://github.com/airslab2020/XRF55-repo) · [串口采集项目](https://github.com/naive0409/mmWAVE_radar)
 

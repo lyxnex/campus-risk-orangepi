@@ -10,7 +10,7 @@ upstream=https://github.com/naive0409/mmWAVE_radar.git
 archive="${1:-}"
 
 if [[ "$(uname -s)" != Linux || "$(uname -m)" != aarch64 || -z "$archive" || ! -r "$archive" ]]; then
-    echo "Usage on Linux ARM64: bash deploy/install_radar_board.sh /path/to/orangepi_dual_radar_live.zip" >&2
+    echo "Usage on Linux ARM64: bash deploy/install_radar_board.sh /path/to/orangepi_radar_models.zip" >&2
     exit 2
 fi
 
