@@ -11,15 +11,16 @@ QWEN_RULE_0715 = 'RBT3 emotion fusion >= 0.715 THEN fine-tuned Qwen3.5-2B Q8_0 r
 QWEN_POLICY_0610 = 'rbt3_profanity_anger0610_then_qwen35_2b_clean_v2_q8'
 QWEN_RULE_0610 = '0.60*RBT3 semantic + 0.20*profanity + 0.20*angry >= 0.610 THEN fine-tuned Qwen3.5-2B Q8_0 risk=true'
 QWEN_POLICY_SEMANTIC_098 = 'rbt3_profanity_anger0610_semantic098_then_qwen35_2b_clean_v2_q8'
-NON_ANGRY_PROFANITY_FLOOR = .98
-QWEN_RULE_SEMANTIC_098 = (QWEN_RULE_0610.split(' THEN ', 1)[0] +
-                         ' AND (angry=1 OR profanity=0 OR RBT3 semantic >= 0.98)' +
-                         ' THEN fine-tuned Qwen3.5-2B Q8_0 risk=true')
-THREE_BRANCH_POLICIES = (QWEN_POLICY_0610, QWEN_POLICY_SEMANTIC_098)
+QWEN_POLICY_SEMANTIC_095 = 'rbt3_profanity_anger0610_semantic095_then_qwen35_2b_clean_v2_q8'
+NON_ANGRY_PROFANITY_FLOORS = {QWEN_POLICY_SEMANTIC_098: .98, QWEN_POLICY_SEMANTIC_095: .95}
+THREE_BRANCH_POLICIES = (QWEN_POLICY_0610, *NON_ANGRY_PROFANITY_FLOORS)
 CLEAN_QWEN_POLICIES = (QWEN_POLICY, QWEN_POLICY_0715, *THREE_BRANCH_POLICIES)
 RULES = {POLICY: RULE, OLD_QWEN_POLICY: QWEN_RULE, QWEN_POLICY: QWEN_RULE,
          QWEN_POLICY_0715: QWEN_RULE_0715, QWEN_POLICY_0610: QWEN_RULE_0610,
-         QWEN_POLICY_SEMANTIC_098: QWEN_RULE_SEMANTIC_098}
+         **{policy: (QWEN_RULE_0610.split(' THEN ', 1)[0] +
+                      f' AND (angry=1 OR profanity=0 OR RBT3 semantic >= {floor:.2f})' +
+                      ' THEN fine-tuned Qwen3.5-2B Q8_0 risk=true')
+            for policy, floor in NON_ANGRY_PROFANITY_FLOORS.items()}}
 
 
 def rule_for(policy):
@@ -27,8 +28,8 @@ def rule_for(policy):
     return RULES[policy]
 
 def semantic_guard_passes(policy, semantic, profanity, angry):
-    return (policy != QWEN_POLICY_SEMANTIC_098 or angry == 1 or
-            profanity == 0 or semantic >= NON_ANGRY_PROFANITY_FLOOR)
+    floor = NON_ANGRY_PROFANITY_FLOORS.get(policy)
+    return floor is None or angry == 1 or profanity == 0 or semantic >= floor
 
 
 def serial_candidate(result):

@@ -10,7 +10,8 @@ $PointerDir = Join-Path $env:LOCALAPPDATA 'CampusRiskCenter'
 $Pointer = Join-Path $PointerDir 'installation.json'
 $ThreeBranchPolicies = @(
     'rbt3_profanity_anger0610_then_qwen35_2b_clean_v2_q8',
-    'rbt3_profanity_anger0610_semantic098_then_qwen35_2b_clean_v2_q8'
+    'rbt3_profanity_anger0610_semantic098_then_qwen35_2b_clean_v2_q8',
+    'rbt3_profanity_anger0610_semantic095_then_qwen35_2b_clean_v2_q8'
 )
 $PasswordDigest = ''
 if ($PasswordHashFromStdin) {

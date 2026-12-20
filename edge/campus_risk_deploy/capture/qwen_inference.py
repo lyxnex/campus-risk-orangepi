@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from auto_inference import Engine as LegacyEngine, classify_windows
 from decision import (QWEN_POLICY, QWEN_RULE, QWEN_POLICY_0715, QWEN_RULE_0715,
-                      QWEN_POLICY_SEMANTIC_098, THREE_BRANCH_POLICIES,
+                      NON_ANGRY_PROFANITY_FLOORS, THREE_BRANCH_POLICIES,
                       rule_for, semantic_guard_passes)
 from profanity_gate import three_branch_score
 from qwen_runtime import QwenRuntime
@@ -30,8 +30,9 @@ class Engine(LegacyEngine):
             self.policy = decision_policy
             self.rule = rule_for(decision_policy)
             self.pipeline_version = PIPELINE_VERSION + '_gate0610_profanity_v1'
-            if decision_policy == QWEN_POLICY_SEMANTIC_098:
-                self.pipeline_version += '_semantic098'
+            floor = NON_ANGRY_PROFANITY_FLOORS.get(decision_policy)
+            if floor is not None:
+                self.pipeline_version += f'_semantic{floor:.2f}'.replace('.', '')
             return
         if threshold not in (.5, .715): raise ValueError("Supported fusion thresholds are 0.5 and 0.715")
         self.gate_mode = 'fusion'
