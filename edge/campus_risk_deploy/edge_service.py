@@ -15,7 +15,7 @@ import time
 import zipfile
 import urllib.request
 from urllib.parse import urlparse
-from decision import POLICY, QWEN_POLICY, QWEN_POLICY_0715, QWEN_POLICY_0610, CLEAN_QWEN_POLICIES, rule_for
+from decision import POLICY, QWEN_POLICY, QWEN_POLICY_0715, THREE_BRANCH_POLICIES, CLEAN_QWEN_POLICIES, rule_for
 from common import (atomic_json, candidate, event_id, load_json, make_bundle,
                     sha256, utc_now, valid_id)
 
@@ -287,7 +287,7 @@ def main():
         p.error('Invalid center URL')
     if len(c.get('token','')) < 32: p.error('Missing token; run init_config.py')
     rule_for(c.get('decision_policy', POLICY))
-    if c.get('decision_policy') == QWEN_POLICY_0610:
+    if c.get('decision_policy') in THREE_BRANCH_POLICIES:
         if float(c.get('gate_threshold', 0)) != .610:
             p.error('Three-branch decision policy requires gate_threshold=0.610')
     elif c.get('decision_policy') in CLEAN_QWEN_POLICIES:

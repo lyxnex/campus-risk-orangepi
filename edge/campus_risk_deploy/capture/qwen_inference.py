@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 from auto_inference import Engine as LegacyEngine, classify_windows
 from decision import (QWEN_POLICY, QWEN_RULE, QWEN_POLICY_0715, QWEN_RULE_0715,
-                      QWEN_POLICY_0610, QWEN_RULE_0610)
+                      QWEN_POLICY_SEMANTIC_098, THREE_BRANCH_POLICIES,
+                      rule_for, semantic_guard_passes)
 from profanity_gate import three_branch_score
 from qwen_runtime import QwenRuntime
 
@@ -20,15 +21,17 @@ class Engine(LegacyEngine):
 
     def configure_gate(self, threshold, decision_policy=None, gate_threshold=None):
         threshold = float(threshold)
-        if decision_policy == QWEN_POLICY_0610:
+        if decision_policy in THREE_BRANCH_POLICIES:
             if gate_threshold is None or float(gate_threshold) != .610:
                 raise ValueError('Three-branch policy requires gate_threshold=0.610')
             self.gate_mode = 'three_branch'
             self.fusion_threshold = threshold  # Retain the old fusion score for diagnostics only.
             self.gate_threshold = .610
-            self.policy = QWEN_POLICY_0610
-            self.rule = QWEN_RULE_0610
+            self.policy = decision_policy
+            self.rule = rule_for(decision_policy)
             self.pipeline_version = PIPELINE_VERSION + '_gate0610_profanity_v1'
+            if decision_policy == QWEN_POLICY_SEMANTIC_098:
+                self.pipeline_version += '_semantic098'
             return
         if threshold not in (.5, .715): raise ValueError("Supported fusion thresholds are 0.5 and 0.715")
         self.gate_mode = 'fusion'
@@ -73,13 +76,20 @@ class Engine(LegacyEngine):
         if self.gate_mode == 'three_branch':
             gate, profanity, angry, tier, term = three_branch_score(first['semantic_score'], text, emotion)
             gate_pass = gate >= self.gate_threshold
+            reason = 'three_branch_rejected'
+            skipped = 'three_branch_below_threshold'
+            if gate_pass and not semantic_guard_passes(self.policy, first['semantic_score'], profanity, angry):
+                gate_pass = False
+                reason = skipped = 'three_branch_semantic_floor'
             first.update(status='complete', fusion_score=fused, gate_score=gate,
                          profanity_score=profanity, profanity_tier=tier, profanity_term=term,
                          profanity_rule_version='local_lexicon_v1_20261130', angry_indicator=angry,
                          threshold=self.gate_threshold, review_candidate=gate_pass,
-                         candidate_rule='0.60*RBT3 semantic + 0.20*profanity + 0.20*angry >= 0.610')
+                         candidate_rule=self.rule.split(' THEN ', 1)[0])
         else:
             gate_pass = fused >= self.fusion_threshold
+            reason = 'rbt3_rejected'
+            skipped = 'rbt3_fusion_below_threshold'
             first.update(status='complete', fusion_score=fused, threshold=self.fusion_threshold,
                          review_candidate=gate_pass,
                          candidate_rule='RBT3 emotion fusion >= ' + str(self.fusion_threshold))
@@ -88,9 +98,9 @@ class Engine(LegacyEngine):
             accepted = second['risk'] is True
             reason = 'both_stages_passed' if accepted else 'qwen_rejected'
         else:
-            second = dict(status='skipped', reason='three_branch_below_threshold' if self.gate_mode == 'three_branch' else 'rbt3_fusion_below_threshold', seconds=0,
+            second = dict(status='skipped', reason=skipped, seconds=0,
                           risk=None, review_candidate=None, probability_available=False)
-            accepted = False; reason = 'three_branch_rejected' if self.gate_mode == 'three_branch' else 'rbt3_rejected'
+            accepted = False
         return dict(models=dict(rbt3=first,qwen35_2b=second,
                                 ced_mini=dict(status='skipped',reason='observation_not_run_on_edge',seconds=0,used_in_risk_fusion=False)),
                     review_candidate=accepted, decision_policy=self.policy, decision_rule=self.rule,

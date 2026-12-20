@@ -8,7 +8,10 @@ $ErrorActionPreference = 'Stop'
 $Package = $PSScriptRoot
 $PointerDir = Join-Path $env:LOCALAPPDATA 'CampusRiskCenter'
 $Pointer = Join-Path $PointerDir 'installation.json'
-$Policy = 'rbt3_profanity_anger0610_then_qwen35_2b_clean_v2_q8'
+$ThreeBranchPolicies = @(
+    'rbt3_profanity_anger0610_then_qwen35_2b_clean_v2_q8',
+    'rbt3_profanity_anger0610_semantic098_then_qwen35_2b_clean_v2_q8'
+)
 $PasswordDigest = ''
 if ($PasswordHashFromStdin) {
     $PasswordDigest = [Console]::In.ReadLine()
@@ -109,7 +112,7 @@ function Install-Center {
         throw '请选择剩余空间至少 20 GiB 的本地固定磁盘。'
     }
     $siteConfig = Get-Content -LiteralPath (Join-Path $Package 'site\center_config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($siteConfig.list_decision_policy -ne $Policy -or
+    if ($ThreeBranchPolicies -notcontains $siteConfig.list_decision_policy -or
         -not $siteConfig.token -or $siteConfig.token.Length -lt 32 -or
         -not $siteConfig.allowed_devices -or $siteConfig.web_password_hash) {
         throw '预配对文件不符合交付要求；没有安装中心。'
@@ -330,7 +333,7 @@ if ($health) {
     $listener = Get-NetTCPConnection -LocalPort $port -State Listen | Select-Object -First 1
     $server = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
     if (-not $health.ok -or $health.list_decision_policy -ne $config.list_decision_policy -or
-        $health.accepted_decision_policies -notcontains $Policy -or
+        $health.accepted_decision_policies -notcontains $config.list_decision_policy -or
         -not $server.CommandLine -or -not $server.CommandLine.Contains($configPath)) {
         throw "端口 $port 上的中心与交付配置不匹配；已保留运行中的进程。"
     }
@@ -349,7 +352,7 @@ if ($health) {
         if ($health) { break }
     }
     if (-not $health) { throw "中心未就绪；请将 $stderr 发给交付人员。" }
-    if ($health.accepted_decision_policies -notcontains $Policy) { throw '中心未加载预期策略。' }
+    if ($health.accepted_decision_policies -notcontains $config.list_decision_policy) { throw '中心未加载预期策略。' }
 }
 $radarIpPath = Join-Path $target 'config\radar_ip.txt'
 if (Test-Path -LiteralPath $radarIpPath -PathType Leaf) {

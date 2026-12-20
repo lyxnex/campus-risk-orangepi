@@ -9,7 +9,7 @@ import secrets
 
 
 ROOT = Path(__file__).resolve().parent
-POLICY = 'rbt3_profanity_anger0610_then_qwen35_2b_clean_v2_q8'
+POLICY = 'rbt3_profanity_anger0610_semantic098_then_qwen35_2b_clean_v2_q8'
 
 
 def write_new(path, value):

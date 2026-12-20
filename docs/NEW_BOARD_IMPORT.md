@@ -58,7 +58,7 @@ install -m 600 downloads/<device-id>.json qwen35_clean_v2_deploy_20261117/deploy
 rm downloads/<device-id>.json
 ```
 
-将 `<device-id>` 替换为该板编号。核对私密配置中每台板唯一的 `device_id`、`scene_id`、`scene_name`、`state_dir`，以及本现场的 `center_url`、token 和串口。保持策略 `rbt3_profanity_anger0610_then_qwen35_2b_clean_v2_q8`、`gate_threshold=0.610`、Qwen 2 线程、2048 上下文和原有温度/内存保护。不要提交该配置，也不要复制旧板的录音、队列或 ESP 全 flash 身份。
+将 `<device-id>` 替换为该板编号。核对私密配置中每台板唯一的 `device_id`、`scene_id`、`scene_name`、`state_dir`，以及本现场的 `center_url`、token 和串口。使用策略 `rbt3_profanity_anger0610_semantic098_then_qwen35_2b_clean_v2_q8`，保持 `gate_threshold=0.610`、Qwen 2 线程、2048 上下文和原有温度/内存保护。现有部署升级时先更新中心，再切换板端策略，保留原状态目录和待传队列。私密配置、录音、队列和 ESP 全 flash 身份留在各自现场。
 
 ## 接入中心并安装服务
 

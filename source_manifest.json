@@ -1,17 +1,17 @@
 {
-  "status": "current_source_with_three_branch_gate0610",
+  "status": "current_source_with_three_branch_gate0610_semantic098",
   "files": {
     "edge/campus_risk_deploy/common.py": {
       "sha256": "26d3ae7bfa1d39206b479f5954b5c68fd792fe6164192967227d3fcf7f04de7a",
       "origin": "verified_deployment_with_applied_0715_patch"
     },
     "edge/campus_risk_deploy/decision.py": {
-      "sha256": "a6a83497a95694a41ce7bb367de1d8a43be0a2269af4002e42640150deec0ea2",
-      "origin": "deployed_source_gate0610"
+      "sha256": "6987efb9ff9c5fe45372cd43005e224fcfcb8cbde5c4a76a5911998f3755dd20",
+      "origin": "source_with_semantic098_policy"
     },
     "edge/campus_risk_deploy/edge_service.py": {
-      "sha256": "36e3c92fafa1b39fd0c6529c5cec9446b4b133a0ceff8e6b6a26298705594914",
-      "origin": "deployed_source_gate0610"
+      "sha256": "e163c2c8f8e570e619a54e38793dcd3090d2f3e048e67a4513a0267d96318962",
+      "origin": "source_with_semantic098_policy"
     },
     "edge/campus_risk_deploy/qwen_runtime.py": {
       "sha256": "036e3ae347c028925cbb0aee6840dd409c3e88ca3db4d946ad79c7889057701a",
@@ -46,8 +46,8 @@
       "origin": "verified_deployment_with_applied_0715_patch"
     },
     "edge/campus_risk_deploy/capture/qwen_inference.py": {
-      "sha256": "afbd3613c6d1117f3e9c52cf63cde819335cad7015cf0b6e9742039b7892b37c",
-      "origin": "deployed_source_gate0610"
+      "sha256": "b47d27c5ed4cba42f082544d2ddf531f836e4d81f880acab5890431b6c671025",
+      "origin": "source_with_semantic098_policy"
     },
     "center/center.py": {
       "sha256": "9e3c34dd7811e13ae6c7182a4d0d02613029f7bd964052b9961478fefd3378d0",
@@ -58,16 +58,16 @@
       "origin": "current_center_source_20261118"
     },
     "center/decision.py": {
-      "sha256": "a6a83497a95694a41ce7bb367de1d8a43be0a2269af4002e42640150deec0ea2",
-      "origin": "deployed_source_gate0610"
+      "sha256": "6987efb9ff9c5fe45372cd43005e224fcfcb8cbde5c4a76a5911998f3755dd20",
+      "origin": "source_with_semantic098_policy"
     },
     "center/web_auth.py": {
       "sha256": "088a56a842a1dd77d389fda90df1aadced59d2b128b14711339017e41745b05b",
       "origin": "current_center_source_20261118"
     },
     "center/dashboard.html": {
-      "sha256": "7cacfd9ae694275ddc0296bbf1c770251dfbc4cebc9139b67853d7751f771257",
-      "origin": "radar_deployment_integration"
+      "sha256": "414757cc3a77ce7a9171a742b7633fbdc23c918e5237b34e78b69ae3743bd224",
+      "origin": "source_with_semantic098_policy"
     },
     "center/set_web_password.py": {
       "sha256": "53686398081d5865a1579749fa91602b86bf08724899b7098f73bf31b9fe1b9e",

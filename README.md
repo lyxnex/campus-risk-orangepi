@@ -5,7 +5,7 @@
 
 ## 语音检测流程
 
-ESP32S3 USB 采音 → SenseVoice 转写与情绪 → RBT3 语义、脏话词表、愤怒指示三支路加权 → 达到 0.610 后交给微调 Qwen3.5-2B Q8_0 复核 → 风险候选上传中心 → 网页人工复核。
+ESP32S3 USB 采音 → SenseVoice 转写与情绪 → RBT3 语义、脏话词表、愤怒指示三支路初筛 → 微调 Qwen3.5-2B Q8_0 复核 → 风险候选上传中心 → 网页人工复核。初筛要求加权分达到 0.610；未判愤怒且命中脏话时，RBT3 语义分还须达到 0.98。
 
 ### 语音运行原理图
 
@@ -20,7 +20,9 @@ flowchart LR
     E --> G
     F --> G
     G -->|"低于 0.610"| H["跳过 Qwen<br/>结果留在板端"]
-    G -->|"达到 0.610"| I["微调 Qwen3.5-2B Q8<br/>复核是否为风险内容"]
+    G -->|"达到 0.610"| M{"未判愤怒且命中脏话时<br/>RBT3 语义分须达到 0.98"}
+    M -->|"通过"| I["微调 Qwen3.5-2B Q8<br/>复核是否为风险内容"]
+    M -->|"未通过"| H
     I -->|"否"| H
     I -->|"是"| J["打包候选事件与录音"]
     J --> K["通过 Tailscale<br/>上传到中心电脑"]
@@ -31,7 +33,7 @@ flowchart LR
     classDef output fill:#f2edff,stroke:#8067b3,color:#30234d
     class A,B,C source
     class D,E,F branch
-    class G,I gate
+    class G,I,M gate
     class H,J,K,L output
 ```
 
